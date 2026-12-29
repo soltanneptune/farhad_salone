@@ -65,6 +65,11 @@
     .phone-input-group { display: flex; align-items: center; direction: ltr; border: 1px solid var(--border); border-radius: 12px; background: var(--surface-2); overflow: hidden; margin-top: 6px; margin-bottom: 12px; }
     .phone-prefix { background: var(--active-pill); color: var(--active-text); font-weight: 700; padding: 10px 12px; font-size: 15px; border-right: 1px solid var(--border); }
     .phone-input-group input { border: none; margin: 0; border-radius: 0; font-size: 15px; letter-spacing: 1.5px; direction: ltr; text-align: left; flex: 1; background: transparent; }
+    .pw-wrap { position: relative; display: block; margin-top: 6px; margin-bottom: 12px; }
+    .pw-wrap input { margin: 0 !important; padding-left: 44px !important; }
+    .pw-eye { position: absolute; left: 6px; top: 50%; transform: translateY(-50%); width: 34px; height: 34px; padding: 0; margin: 0; border: none; background: transparent; color: var(--muted); display: flex; align-items: center; justify-content: center; cursor: pointer; border-radius: 8px; box-shadow: none; }
+    .pw-eye:hover, .pw-eye:focus-visible { color: var(--text); background: rgba(127,127,127,.12); }
+    .pw-eye svg { width: 20px; height: 20px; }
     .otp-input { text-align: center; font-size: 20px; letter-spacing: 10px; font-weight: 700; direction: ltr; }
     label { font-size: 12px; font-weight: 700; color: var(--text); display: block; }
     .error-msg { color: #fca5a5; font-size: 12px; margin-top: 8px; font-weight: 700; display: none; }
@@ -457,7 +462,7 @@
   <script>
     // ======= تنظیم اصلی: آدرس Web App گوگل اسکریپت را اینجا بگذارید =======
     const API_URL = "https://script.google.com/macros/s/AKfycbwuE4JcHyHcDQ8sJUdXOThAEzqkI5xUINowFIR77JmAtGryLcwQ1Dxj2d4CtsQ4slt2Ig/exec";
-    const POLL_MS = 20000;
+    const POLL_MS = 30000;
 
     const SALON_RULES = [
       "۱. ثبت نوبت پس از واریز وجه کارت‌به‌کارت و بارگذاری تصویر فیش معتبر انجام می‌شود؛ ارسال فیش به منزله تأیید نهایی نیست.",
@@ -479,7 +484,8 @@
     let me = null;                 // اطلاعات کاربر از سرور
     let pub = null;                // خدمات، آرایشگران، تنظیمات عمومی، ساعت‌های پر و بسته
     let myBookings = [];           // نوبت‌های مشتری
-    let staffBookings = [];        // همه نوبت‌ها برای منشی و مدیر
+    let staffBookings = [];
+    let preloaded = false;          // داده‌ها از قبل رسیده‌اند؛ درخواست دوباره لازم نیست
     let mgrSettings = null;
     let currentTab = "services", approvedDateFilter = "all", approvedBarberFilter = "all", rejectedDateFilter = "all", barbersStatsFilter = "all", secretarySearchQuery = "";
     let selectedService = null, selectedBarberId = null, selectedSlot = null, receiptBlob = null;
@@ -586,17 +592,41 @@
     function inMain() { return !!me && !me.needPin && (role() !== "customer" || me.rulesAccepted); }
 
     async function loadPublic() { pub = await api("publicData"); }
+    // همه‌چیز با یک درخواست: کاربر، اطلاعات عمومی و نوبت‌ها
+    function applyBootstrap(r) {
+      if (r.pub) { pub = r.pub; }
+      if (r.me) me = r.me;
+      if (r.myBookings) myBookings = r.myBookings;
+      if (r.staffBookings) {
+        staffBookings = r.staffBookings;
+        const p = staffBookings.filter(function (b) { return b.status === "pending"; }).length;
+        if (lastPendingCount !== -1 && p > lastPendingCount) { playNotificationSound(); showToast("🔔 فیش جدید رسید"); }
+        lastPendingCount = p;
+      }
+      saveSnapshot();
+    }
+    // نسخهٔ آخر روی گوشی نگه داشته می‌شود تا دفعهٔ بعد صفحه فوری باز شود
+    function saveSnapshot() {
+      if (!token || !me) return;
+      try { lsSet("farhad_snap", JSON.stringify({ t: token.slice(0, 12), me: me, pub: pub, myBookings: myBookings, staffBookings: staffBookings, at: Date.now() })); } catch (e) {}
+    }
+    function loadSnapshot() {
+      try {
+        const j = JSON.parse(lsGet("farhad_snap") || "null");
+        if (!j || !token || j.t !== token.slice(0, 12) || Date.now() - j.at > 7 * 86400000) return null;
+        if (j.pub && j.pub.today !== todayLocalIso()) j.pub = null;
+        return j;
+      } catch (e) { return null; }
+    }
+    function todayLocalIso() { try { return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Tehran" }).format(new Date()); } catch (e) { return ""; } }
     async function refreshData(silent) {
       if (!inMain()) return;
       try {
-        await loadPublic();
-        if (role() === "customer") myBookings = await api("myBookings");
-        else {
-          staffBookings = await api("staffBookings");
-          const p = staffBookings.filter(function (b) { return b.status === "pending"; }).length;
-          if (lastPendingCount !== -1 && p > lastPendingCount) { playNotificationSound(); showToast("🔔 فیش جدید رسید"); }
-          lastPendingCount = p;
-        }
+        const r = await api("bootstrap");
+        if (!r.me) { hardLogout(); init(); return; }
+        const prevRole = me ? me.role : null;
+        applyBootstrap(r);
+        if (me.needPin || me.role !== prevRole || (me.role === "customer" && !me.rulesAccepted)) { init(); return; }
         updateNotificationBadges();
         rerenderCurrent();
       } catch (e) { if (!silent) showToast(e.message); }
@@ -680,26 +710,39 @@
     function showAuthStep(id) { ["authStep1", "authStepPassword", "authStep2", "authStepResetPass", "authStepAdmin2FA", "authStep3Name"].forEach(function (x) { $(x).classList.add("hidden"); }); $(id).classList.remove("hidden"); }
 
     async function init() {
+      const pre = preloaded; preloaded = false;
       hideAllMainSections(); updateHeaderAndNav();
       if (!me) { $("authSection").classList.remove("hidden"); showAuthStep("authStep1"); resetPhoneInputBlank(); return; }
       if (me.needPin) { $("authSection").classList.remove("hidden"); showAuthStep("authStepAdmin2FA"); $("admin2FAInput").value = ""; return; }
       if (role() === "customer" && !me.rulesAccepted) { $("rulesSection").classList.remove("hidden"); return; }
       $("welcomeName").innerText = me.name;
       updateHeaderAndNav();
-      try { await loadPublic(); } catch (e) { showToast(e.message); }
       lastPendingCount = -1;
-      await refreshData(false);
+      if (!pre) await refreshData(false);
+      if (!pub) { try { await loadPublic(); } catch (e) { showToast(e.message); } }
       switchTab(allowedTabs()[0]);
       startPolling();
     }
 
     async function boot() {
       if (API_URL.indexOf("https://") !== 0) { $("authSection").classList.remove("hidden"); showAuthStep("authStep1"); showError("step1Error", "آدرس سرور (API_URL) در فایل تنظیم نشده است."); return; }
-      if (token) { try { me = await api("me"); } catch (e) { me = null; } }
+      if (!token) { init(); return; }
+      // اول نسخهٔ ذخیره‌شده روی گوشی را فوری نشان بده، بعد از سرور تازه کن
+      const snap = loadSnapshot();
+      if (snap && snap.me && snap.pub) {
+        me = snap.me; pub = snap.pub; myBookings = snap.myBookings || []; staffBookings = snap.staffBookings || [];
+        preloaded = true; await init();
+        refreshData(true);
+        return;
+      }
+      try {
+        const r = await api("bootstrap");
+        if (r.me) { applyBootstrap(r); preloaded = true; } else { hardLogout(); }
+      } catch (e) { me = null; }
       init();
     }
 
-    function hardLogout() { clearInterval(pollTimer); clearInterval(timerInterval); token = ""; me = null; lsDel("farhad_token"); myBookings = []; staffBookings = []; mgrSettings = null; }
+    function hardLogout() { clearInterval(pollTimer); clearInterval(timerInterval); token = ""; me = null; lsDel("farhad_token"); lsDel("farhad_snap"); myBookings = []; staffBookings = []; mgrSettings = null; }
     function afterLogin(res) { token = res.token; lsSet("farhad_token", token); me = res.me; init(); }
 
     $("headerLogoutBtn").addEventListener("click", async function () { const t = token; hardLogout(); init(); if (t) { token = t; api("logout").catch(function () {}); token = ""; } });
@@ -1080,6 +1123,26 @@
 
     boot();
 
+  
+    // دکمهٔ چشم برای دیدن/پنهان کردن رمز در همهٔ فیلدهای رمز
+    (function addPasswordEyes() {
+      const EYE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+      const EYE_OFF = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 19c-7 0-11-7-11-7a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 7 11 7a18.5 18.5 0 0 1-2.16 3.19"/><path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>';
+      document.querySelectorAll('input[type="password"]').forEach(function (inp) {
+        const wrap = document.createElement("span"); wrap.className = "pw-wrap";
+        inp.parentNode.insertBefore(wrap, inp); wrap.appendChild(inp);
+        const btn = document.createElement("button"); btn.type = "button"; btn.className = "pw-eye"; btn.innerHTML = EYE;
+        btn.setAttribute("aria-label", "نمایش رمز"); btn.title = "نمایش رمز";
+        btn.addEventListener("click", function () {
+          const show = inp.type === "password";
+          inp.type = show ? "text" : "password";
+          btn.innerHTML = show ? EYE_OFF : EYE;
+          btn.setAttribute("aria-label", show ? "پنهان کردن رمز" : "نمایش رمز"); btn.title = btn.getAttribute("aria-label");
+          inp.focus();
+        });
+        wrap.appendChild(btn);
+      });
+    })();
   </script>
 </body>
 </html>
