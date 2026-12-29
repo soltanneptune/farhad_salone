@@ -49,7 +49,7 @@
     .header-right { display: flex; align-items: center; gap: 6px; }
     .role-tag { background: var(--active-pill); color: var(--active-text); border: 1px solid rgba(138, 176, 255, 0.28); padding: 5px 10px; border-radius: 999px; font-size: 11px; font-weight: 700; }
     .header-logout-btn { background: rgba(239, 68, 68, 0.14); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.35); padding: 5px 10px; border-radius: 999px; font-size: 11px; font-weight: 700; cursor: pointer; }
-    main { padding: 16px; flex: 1; padding-bottom: 148px; }
+    main { padding: 16px; flex: 1; padding-bottom: calc(100px + env(safe-area-inset-bottom)); }
     .card { background: var(--surface); border-radius: 16px; padding: 16px; margin-bottom: 12px; border: 1px solid var(--border); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25); }
     .service-title { font-weight: 700; font-size: 15px; color: var(--text); margin-bottom: 4px; }
     .service-desc { font-size: 12px; color: var(--muted); margin-bottom: 10px; line-height: 1.75; }
@@ -70,6 +70,11 @@
     .pw-eye { position: absolute; left: 6px; top: 50%; transform: translateY(-50%); width: 34px; height: 34px; padding: 0; margin: 0; border: none; background: transparent; color: var(--muted); display: flex; align-items: center; justify-content: center; cursor: pointer; border-radius: 8px; box-shadow: none; }
     .pw-eye:hover, .pw-eye:focus-visible { color: var(--text); background: rgba(127,127,127,.12); }
     .pw-eye svg { width: 20px; height: 20px; }
+    .hours-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; margin: 6px 0 8px; }
+    .hour-chip { padding: 10px 4px; text-align: center; border-radius: 12px; border: 1px solid var(--border); background: var(--surface-2); color: var(--muted); cursor: pointer; font-size: 13px; font-weight: 700; user-select: none; }
+    .hour-chip.selected { background: var(--active-pill); border-color: rgba(138, 176, 255, 0.55); color: var(--active-text); }
+    .hours-actions { display: flex; gap: 8px; margin-bottom: 14px; }
+    .hours-actions button { flex: 1; padding: 7px; font-size: 12px; }
     .otp-input { text-align: center; font-size: 20px; letter-spacing: 10px; font-weight: 700; direction: ltr; }
     label { font-size: 12px; font-weight: 700; color: var(--text); display: block; }
     .error-msg { color: #fca5a5; font-size: 12px; margin-top: 8px; font-weight: 700; display: none; }
@@ -91,27 +96,28 @@
 
     nav.bottom-nav {
       position: fixed;
-      bottom: calc(56px + env(safe-area-inset-bottom));
+      bottom: calc(10px + env(safe-area-inset-bottom));
       left: 50%;
       transform: translateX(-50%);
-      width: calc(100% - 24px);
-      max-width: 432px;
+      width: calc(100% - 20px);
+      max-width: 460px;
       background: rgba(20, 23, 28, 0.94);
       backdrop-filter: blur(18px);
       border: 1px solid var(--border);
       border-radius: 999px;
       display: flex;
       align-items: center;
-      gap: 3px;
-      padding: 5px;
+      gap: 4px;
+      padding: 6px;
       box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55);
       z-index: 40;
       direction: ltr;
     }
-    .nav-item { display: flex; align-items: center; justify-content: center; gap: 5px; height: 42px; padding: 0 8px; border-radius: 999px; font-size: 11px; color: var(--muted); cursor: pointer; flex: 0 0 auto; position: relative; white-space: nowrap; transition: flex-grow 0.25s ease, background-color 0.2s ease, color 0.2s ease; }
+    .nav-item { display: flex; align-items: center; justify-content: center; gap: 5px; height: 54px; min-width: 0; padding: 0 6px; border-radius: 999px; font-size: 12.5px; color: var(--muted); cursor: pointer; flex: 1 1 0; position: relative; white-space: nowrap; overflow: hidden; border: 1px solid transparent; transition: flex-grow 0.2s ease, background-color 0.2s ease, color 0.2s ease; }
+    .nav-item > span:first-child { font-size: 21px; line-height: 1; flex-shrink: 0; }
     .nav-item .nav-label { display: none; }
-    .nav-item.active { flex: 1 1 auto; background: var(--active-pill); color: var(--active-text); border: 1px solid rgba(138, 176, 255, 0.3); font-weight: 700; }
-    .nav-item.active .nav-label { display: inline; }
+    .nav-item.active { flex: 1.7 1 0; background: var(--active-pill); color: var(--active-text); border: 1px solid rgba(138, 176, 255, 0.3); font-weight: 700; }
+    .nav-item.active .nav-label { display: inline; overflow: hidden; text-overflow: ellipsis; }
     .nav-badge { display: inline-flex; align-items: center; justify-content: center; background: var(--danger); color: #fff; font-size: 9px; min-width: 15px; height: 15px; border-radius: 999px; padding: 0 4px; font-weight: 700; }
     .nav-badge.green { background: #16a34a; }
     .nav-badge.amber { background: #d97706; }
@@ -440,7 +446,9 @@
           <div class="service-title">⚙️ تنظیمات سالن (فقط مدیر)</div>
           <label>شماره کارت بانکی سالن</label><input type="text" id="settingCardNumber" style="direction:ltr; text-align:center;" />
           <label>نام صاحب کارت</label><input type="text" id="settingCardHolder" />
-          <label>ساعات کاری سالن (با ویرگول جدا کنید؛ مثل 10:00, 11:00)</label><input type="text" id="settingSlotsInput" />
+          <label>ساعات کاری سالن (ساعت‌هایی که نوبت می‌دهید را انتخاب کنید)</label>
+          <div class="hours-grid" id="settingHoursGrid"></div>
+          <div class="hours-actions"><button type="button" class="outline" id="hoursAllBtn">همه</button><button type="button" class="outline" id="hoursNoneBtn">هیچ‌کدام</button></div>
           <label>شماره موبایل مسئول پذیرش (اختیاری؛ با همین شماره وارد پنل پذیرش می‌شود)</label><input type="tel" id="settingSecretaryPhone" inputmode="numeric" maxlength="11" style="direction:ltr; text-align:center;" />
           <label>رمز دوم جدید مدیریت (برای عدم تغییر خالی بگذارید)</label><input type="password" id="settingManager2FA" autocomplete="new-password" style="direction:ltr; text-align:center;" />
           <button type="button" class="success" style="width:100%;" id="saveSalonSettingsBtn">💾 ذخیره تنظیمات سالن</button>
@@ -839,7 +847,7 @@
       if (!pub || !pub.services.length) { c.innerHTML = "<div class='card'><div class='service-desc'>فعلاً خدمتی ثبت نشده است.</div></div>"; return; }
       pub.services.forEach(function (s) {
         const d = document.createElement("div"); d.className = "card";
-        d.innerHTML = "<div class='service-title'>" + escapeHtml(s.title) + "</div><div class='service-desc'>" + escapeHtml(s.desc) + "</div><div class='service-meta'><span>⏱️ " + escapeHtml(s.duration) + " | <span class='price'>" + priceLabel(s.price) + "</span></span><button type='button'>انتخاب و رزرو</button></div>";
+        d.innerHTML = "<div class='service-title'>" + escapeHtml(toFa(s.title)) + "</div><div class='service-desc'>" + escapeHtml(toFa(s.desc)) + "</div><div class='service-meta'><span>⏱️ " + escapeHtml(toFa(s.duration)) + " | <span class='price'>" + priceLabel(s.price) + "</span></span><button type='button'>انتخاب و رزرو</button></div>";
         d.querySelector("button").addEventListener("click", function () { openBooking(s.id); });
         c.appendChild(d);
       });
@@ -865,16 +873,16 @@
       selectedService = pub.services.find(function (s) { return s.id === id; }); if (!selectedService) return;
       selectedBarberId = pub.barbers.length === 1 ? pub.barbers[0].id : null; selectedSlot = null; receiptBlob = null;
       $("receiptFileInput").value = ""; $("receiptRefInput").value = ""; $("receiptPreview").classList.add("hidden"); $("bookingPolicyConsent").checked = false; showError("bookingError", "");
-      $("shopCardNumber").innerText = toFa(pub.settings.cardNumber); $("shopCardHolder").innerText = pub.settings.cardHolder;
+      $("shopCardNumber").innerText = toEnDigits(pub.settings.cardNumber); $("shopCardHolder").innerText = toFa(pub.settings.cardHolder);
       $("servicesTab").classList.add("hidden"); $("bookingForm").classList.remove("hidden");
-      $("selectedServiceTitle").innerText = selectedService.title;
-      $("selectedServiceMeta").innerText = selectedService.duration + " — " + priceLabel(selectedService.price);
+      $("selectedServiceTitle").innerText = toFa(selectedService.title);
+      $("selectedServiceMeta").innerText = toFa(selectedService.duration) + " — " + priceLabel(selectedService.price);
       populateDates(); renderCustomerBarbers(); renderSlots();
     }
     function renderCustomerBarbers() {
       const g = $("customerBarbersGrid"); g.innerHTML = "";
       pub.barbers.forEach(function (b) {
-        const ch = document.createElement("div"); ch.className = selectedBarberId === b.id ? "barber-chip selected" : "barber-chip"; ch.innerText = "💈 " + b.name;
+        const ch = document.createElement("div"); ch.className = selectedBarberId === b.id ? "barber-chip selected" : "barber-chip"; ch.innerText = "💈 " + toFa(b.name);
         ch.addEventListener("click", function () { selectedBarberId = b.id; selectedSlot = null; renderCustomerBarbers(); renderSlots(); });
         g.appendChild(ch);
       });
@@ -937,14 +945,14 @@
       myBookings.forEach(function (b) {
         const div = document.createElement("div"); div.className = "card";
         if (b.status === "rejected") div.style.borderColor = "rgba(239,68,68,0.35)";
-        div.innerHTML = "<div style='display:flex;justify-content:space-between;margin-bottom:6px;'><span class='service-title'>" + escapeHtml(b.serviceTitle) + "</span>" + statusPill(b) + "</div><div class='service-desc' style='margin-bottom:0;'>💈 " + escapeHtml(b.barberName) + "<br/>📅 " + escapeHtml(dateLabel(b.date)) + " — ⏰ " + faTime(b.time) + (b.status === "rejected" ? "<div class='reject-notice'><strong>علت رد:</strong> " + escapeHtml(b.rejectReason || "فیش نامعتبر بود") + "</div>" : "") + "</div>";
+        div.innerHTML = "<div style='display:flex;justify-content:space-between;margin-bottom:6px;'><span class='service-title'>" + escapeHtml(toFa(b.serviceTitle)) + "</span>" + statusPill(b) + "</div><div class='service-desc' style='margin-bottom:0;'>💈 " + escapeHtml(toFa(b.barberName)) + "<br/>📅 " + escapeHtml(dateLabel(b.date)) + " — ⏰ " + faTime(b.time) + (b.status === "rejected" ? "<div class='reject-notice'><strong>علت رد:</strong> " + escapeHtml(toFa(b.rejectReason || "فیش نامعتبر بود")) + "</div>" : "") + "</div>";
         list.appendChild(div);
       });
     }
 
     // ======= منشی و مدیر =======
     function bookingInfoHtml(b) {
-      return "👤 <strong>" + escapeHtml(b.name) + "</strong> (" + escapeHtml(toFa(b.phone)) + ")<br/>💈 " + escapeHtml(b.barberName) + "<br/>📅 " + escapeHtml(dateLabel(b.date)) + " — ⏰ " + faTime(b.time) + "<br/>💰 " + priceLabel(b.price) + (b.refCode ? "<br/>🔢 کد پیگیری: <strong>" + escapeHtml(toFa(b.refCode)) + "</strong>" : "");
+      return "👤 <strong>" + escapeHtml(toFa(b.name)) + "</strong> (" + escapeHtml(toFa(b.phone)) + ")<br/>💈 " + escapeHtml(toFa(b.barberName)) + "<br/>📅 " + escapeHtml(dateLabel(b.date)) + " — ⏰ " + faTime(b.time) + "<br/>💰 " + priceLabel(b.price) + (b.refCode ? "<br/>🔢 کد پیگیری: <strong>" + escapeHtml(toFa(b.refCode)) + "</strong>" : "");
     }
     async function setStatus(id, status, reason) {
       await api("decideBooking", { id: id, status: status, reason: reason || "" });
@@ -958,7 +966,7 @@
       if (!items.length) { list.innerHTML = "<div class='card'><div class='service-desc' style='margin:0;'>در حال حاضر هیچ فیشی در انتظار بررسی نیست.</div></div>"; return; }
       items.forEach(function (b) {
         const div = document.createElement("div"); div.className = "card";
-        div.innerHTML = "<div style='display:flex;justify-content:space-between;margin-bottom:6px;'><span class='service-title'>" + escapeHtml(b.serviceTitle) + "</span><span class='pending-pill'>در انتظار تطبیق</span></div><div class='service-desc'>" + bookingInfoHtml(b) + "</div><div class='actions-row'><button type='button' class='outline view-receipt-btn' style='font-size:12px;'>🖼️ مشاهده فیش</button><button type='button' class='success approve-btn' style='flex:1;font-size:12px;'>✅ تأیید نهایی</button><button type='button' class='danger reject-btn' style='flex:1;font-size:12px;'>❌ رد فیش</button></div>";
+        div.innerHTML = "<div style='display:flex;justify-content:space-between;margin-bottom:6px;'><span class='service-title'>" + escapeHtml(toFa(b.serviceTitle)) + "</span><span class='pending-pill'>در انتظار تطبیق</span></div><div class='service-desc'>" + bookingInfoHtml(b) + "</div><div class='actions-row'><button type='button' class='outline view-receipt-btn' style='font-size:12px;'>🖼️ مشاهده فیش</button><button type='button' class='success approve-btn' style='flex:1;font-size:12px;'>✅ تأیید نهایی</button><button type='button' class='danger reject-btn' style='flex:1;font-size:12px;'>❌ رد فیش</button></div>";
         div.querySelector(".view-receipt-btn").addEventListener("click", function () { openImageZoom(b.receiptUrl); });
         div.querySelector(".approve-btn").addEventListener("click", function () { const btn = this; withBusy(btn, async function () { try { await setStatus(b.id, "approved"); showToast("فیش تأیید شد."); } catch (e) { showToast(e.message); } }); });
         div.querySelector(".reject-btn").addEventListener("click", function () { openRejectModal(b.id); });
@@ -969,7 +977,7 @@
 
     function decidedCard(b, withReason) {
       const div = document.createElement("div"); div.className = "card";
-      div.innerHTML = "<div class='service-title' style='margin-bottom:6px;'>" + escapeHtml(b.serviceTitle) + "</div><div class='service-desc'>" + bookingInfoHtml(b) + (withReason && b.rejectReason ? "<div class='reject-notice'><strong>علت رد:</strong> " + escapeHtml(b.rejectReason) + "</div>" : "") + "</div><div class='actions-row'><button type='button' class='outline view-img-btn' style='font-size:11px;padding:6px 10px;'>مشاهده فیش</button><button type='button' class='outline undo-btn' style='font-size:11px;padding:6px 10px;'>↩️ بازگشت به پذیرش</button></div>";
+      div.innerHTML = "<div class='service-title' style='margin-bottom:6px;'>" + escapeHtml(toFa(b.serviceTitle)) + "</div><div class='service-desc'>" + bookingInfoHtml(b) + (withReason && b.rejectReason ? "<div class='reject-notice'><strong>علت رد:</strong> " + escapeHtml(b.rejectReason) + "</div>" : "") + "</div><div class='actions-row'><button type='button' class='outline view-img-btn' style='font-size:11px;padding:6px 10px;'>مشاهده فیش</button><button type='button' class='outline undo-btn' style='font-size:11px;padding:6px 10px;'>↩️ بازگشت به پذیرش</button></div>";
       div.querySelector(".view-img-btn").addEventListener("click", function () { openImageZoom(b.receiptUrl); });
       div.querySelector(".undo-btn").addEventListener("click", function () { const btn = this; withBusy(btn, async function () { try { await setStatus(b.id, "pending"); showToast("به صف پذیرش بازگردانده شد."); } catch (e) { showToast(e.message); } }); });
       return div;
@@ -1097,7 +1105,7 @@
         try {
           mgrSettings = await api("managerSettings");
           $("settingCardNumber").value = mgrSettings.cardNumber; $("settingCardHolder").value = mgrSettings.cardHolder;
-          $("settingSlotsInput").value = mgrSettings.slots.join(", "); $("settingSecretaryPhone").value = mgrSettings.secretaryPhone || ""; $("settingManager2FA").value = "";
+          renderHoursGrid(mgrSettings.slots); $("settingSecretaryPhone").value = mgrSettings.secretaryPhone || ""; $("settingManager2FA").value = "";
         } catch (e) { showToast(e.message); }
       }
     }
@@ -1112,7 +1120,8 @@
       e.target.value = "";
     });
     $("saveSalonSettingsBtn").addEventListener("click", function () {
-      const btn = this, slots = $("settingSlotsInput").value.trim().split(/[,،\s]+/).map(function (s) { return toEnDigits(s).trim(); }).filter(Boolean);
+      const btn = this, slots = selectedHours();
+      if (!slots.length) return showToast("حداقل یک ساعت کاری انتخاب کنید.");
       withBusy(btn, async function () {
         try {
           await api("saveSettings", { cardNumber: toEnDigits($("settingCardNumber").value), cardHolder: $("settingCardHolder").value, slots: slots, secretaryPhone: onlyDigits($("settingSecretaryPhone").value), newPin: toEnDigits($("settingManager2FA").value).trim() });
@@ -1120,6 +1129,21 @@
         } catch (e) { showToast(e.message); }
       });
     });
+
+    // ======= ساعات کاری: انتخاب از ۱۱ تا ۲۳ =======
+    const WORK_HOURS = []; for (let h = 11; h <= 23; h++) WORK_HOURS.push((h < 10 ? "0" : "") + h + ":00");
+    function renderHoursGrid(selected) {
+      const g = $("settingHoursGrid"), set = {}; g.innerHTML = "";
+      (selected || []).forEach(function (t) { set[t] = true; });
+      WORK_HOURS.forEach(function (t) {
+        const c = document.createElement("div"); c.className = "hour-chip" + (set[t] ? " selected" : ""); c.dataset.t = t; c.innerText = toFa(t);
+        c.addEventListener("click", function () { c.classList.toggle("selected"); });
+        g.appendChild(c);
+      });
+    }
+    function selectedHours() { return Array.prototype.map.call(document.querySelectorAll("#settingHoursGrid .hour-chip.selected"), function (c) { return c.dataset.t; }); }
+    $("hoursAllBtn").addEventListener("click", function () { document.querySelectorAll("#settingHoursGrid .hour-chip").forEach(function (c) { c.classList.add("selected"); }); });
+    $("hoursNoneBtn").addEventListener("click", function () { document.querySelectorAll("#settingHoursGrid .hour-chip").forEach(function (c) { c.classList.remove("selected"); }); });
 
     boot();
 
