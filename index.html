@@ -65,6 +65,7 @@
     .phone-input-group { display: flex; align-items: center; direction: ltr; border: 1px solid var(--border); border-radius: 12px; background: var(--surface-2); overflow: hidden; margin-top: 6px; margin-bottom: 12px; }
     .phone-prefix { background: var(--active-pill); color: var(--active-text); font-weight: 700; padding: 10px 12px; font-size: 15px; border-right: 1px solid var(--border); }
     .phone-input-group input { border: none; margin: 0; border-radius: 0; font-size: 15px; letter-spacing: 1.5px; direction: ltr; text-align: left; flex: 1; background: transparent; }
+    .email-in { direction: ltr; text-align: left; }
     .pw-wrap { position: relative; display: block; margin-top: 6px; margin-bottom: 12px; }
     .pw-wrap input { margin: 0 !important; padding-left: 44px !important; }
     .pw-eye { position: absolute; left: 6px; top: 50%; transform: translateY(-50%); width: 34px; height: 34px; padding: 0; margin: 0; border: none; background: transparent; color: var(--muted); display: flex; align-items: center; justify-content: center; cursor: pointer; border-radius: 8px; box-shadow: none; }
@@ -265,8 +266,39 @@
           <input type="password" id="newResetPassInput" placeholder="رمز عبور جدید" />
           <label>تأیید رمز عبور جدید</label>
           <input type="password" id="newResetPassConfirmInput" placeholder="تکرار رمز عبور جدید" />
+          <div id="resetEmailBox" class="hidden">
+          <label>📧 ایمیل (برای بازیابی رمز، اجباری)</label>
+          <input type="email" id="resetEmailInput" class="email-in" placeholder="example@gmail.com" autocomplete="email" />
+          <label>تکرار ایمیل</label>
+          <input type="email" id="resetEmailConfirmInput" class="email-in email-confirm" placeholder="ایمیل را دوباره بنویسید" autocomplete="off" />
+          </div>
           <button type="button" style="width:100%" id="saveNewResetPassBtn">ثبت رمز جدید و ورود</button>
           <div id="resetPassError" class="error-msg"></div>
+        </div>
+
+        <div id="authStepEmailReset" class="card hidden">
+          <div class="service-title">📧 بازیابی رمز با ایمیل</div>
+          <p class="service-desc">کد ۶ رقمی به ایمیل <strong id="resetEmailLabel" style="direction:ltr; unicode-bidi:embed;"></strong> فرستاده شد. اگر در صندوق اصلی نیست، پوشهٔ Spam را هم ببینید.</p>
+          <label>کد ۶ رقمی</label>
+          <input type="tel" id="emailCodeInput" class="otp-input" placeholder="------" maxlength="6" inputmode="numeric" />
+          <button type="button" style="width:100%; margin-bottom:10px;" id="verifyEmailCodeBtn">تأیید کد</button>
+          <div id="emailResetError" class="error-msg" style="margin-bottom:8px;"></div>
+          <div style="display:flex; justify-content:space-between; align-items:center; font-size:12px;">
+            <button type="button" id="resendEmailBtn" class="outline" style="padding:6px 10px; font-size:11px;" disabled>ارسال مجدد</button>
+            <span id="backFromEmailResetBtn" style="color:var(--active-text); cursor:pointer; font-weight:700;">بازگشت</span>
+          </div>
+        </div>
+
+        <div id="authStepNeedEmail" class="card hidden">
+          <div class="service-title">📧 ثبت ایمیل (فقط یک بار)</div>
+          <p class="service-desc">برای امنیت حساب و بازیابی رمز، ایمیل خود را ثبت کنید. بدون ایمیل امکان رزرو نوبت نیست.</p>
+          <label>📧 ایمیل (برای بازیابی رمز، اجباری)</label>
+          <input type="email" id="needEmailInput" class="email-in" placeholder="example@gmail.com" autocomplete="email" />
+          <label>تکرار ایمیل</label>
+          <input type="email" id="needEmailConfirmInput" class="email-in email-confirm" placeholder="ایمیل را دوباره بنویسید" autocomplete="off" />
+          <button type="button" style="width:100%; margin-bottom:10px;" id="saveNeedEmailBtn">ثبت ایمیل و ادامه</button>
+          <div id="needEmailError" class="error-msg" style="margin-bottom:8px;"></div>
+          <span id="logoutFromNeedEmailBtn" style="color:var(--muted); cursor:pointer; font-size:12px; font-weight:700;">خروج از حساب</span>
         </div>
 
         <div id="authStepAdmin2FA" class="card hidden" style="border-color:rgba(138,176,255,0.4);">
@@ -283,6 +315,10 @@
           <div class="service-title">تکمیل ثبت‌نام (فقط یک بار)</div>
           <label>نام و نام خانوادگی</label>
           <input type="text" id="firstTimeNameInput" placeholder="مثلاً: علی رضایی" />
+          <label>📧 ایمیل (برای بازیابی رمز، اجباری)</label>
+          <input type="email" id="firstTimeEmailInput" class="email-in" placeholder="example@gmail.com" autocomplete="email" />
+          <label>تکرار ایمیل</label>
+          <input type="email" id="firstTimeEmailConfirmInput" class="email-in email-confirm" placeholder="ایمیل را دوباره بنویسید" autocomplete="off" />
           <label>تعیین رمز عبور (حداقل ۶ کاراکتر)</label>
           <input type="password" id="firstTimePassInput" placeholder="رمز عبور دلخواه" />
           <label>تأیید رمز عبور</label>
@@ -439,6 +475,13 @@
           <p class="service-desc" id="profileInfo" style="text-align:center; font-weight:700; color:var(--text);"></p>
           <label>📍 لینک لوکیشن</label>
           <input type="url" id="profileLocationInput" placeholder="لینک گوگل مپ، نشان یا بلد..." style="direction:ltr; text-align:left;" />
+          <div id="profileEmailBox">
+          <label>📧 ایمیل</label>
+          <input type="email" id="profileEmailInput" class="email-in" placeholder="example@gmail.com" autocomplete="email" />
+          <label>تکرار ایمیل (فقط اگر ایمیل را عوض می‌کنید)</label>
+          <input type="email" id="profileEmailConfirmInput" class="email-in email-confirm" placeholder="ایمیل جدید را دوباره بنویسید" autocomplete="off" />
+          </div>
+          <div id="profileEmailError" class="error-msg"></div>
           <button type="button" style="width:100%;" id="saveProfileBtn">ذخیره تغییرات پروفایل</button>
         </div>
 
@@ -715,13 +758,14 @@
 
     // ======= شروع =======
     function hideAllMainSections() { ["authSection", "rulesSection", "servicesTab", "managerBarbersTab", "managerSecretaryTab", "bookingsTab", "managerApprovedTab", "managerRejectedTab", "profileTab", "bookingForm"].forEach(function (id) { $(id).classList.add("hidden"); }); }
-    function showAuthStep(id) { ["authStep1", "authStepPassword", "authStep2", "authStepResetPass", "authStepAdmin2FA", "authStep3Name"].forEach(function (x) { $(x).classList.add("hidden"); }); $(id).classList.remove("hidden"); }
+    function showAuthStep(id) { ["authStep1", "authStepPassword", "authStep2", "authStepResetPass", "authStepAdmin2FA", "authStep3Name", "authStepEmailReset", "authStepNeedEmail"].forEach(function (x) { $(x).classList.add("hidden"); }); $(id).classList.remove("hidden"); }
 
     async function init() {
       const pre = preloaded; preloaded = false;
       hideAllMainSections(); updateHeaderAndNav();
       if (!me) { $("authSection").classList.remove("hidden"); showAuthStep("authStep1"); resetPhoneInputBlank(); return; }
       if (me.needPin) { $("authSection").classList.remove("hidden"); showAuthStep("authStepAdmin2FA"); $("admin2FAInput").value = ""; return; }
+      if (role() === "customer" && me.needEmail) { $("authSection").classList.remove("hidden"); showAuthStep("authStepNeedEmail"); $("needEmailInput").value = ""; $("needEmailConfirmInput").value = ""; showError("needEmailError", ""); return; }
       if (role() === "customer" && !me.rulesAccepted) { $("rulesSection").classList.remove("hidden"); return; }
       $("welcomeName").innerText = me.name;
       updateHeaderAndNav();
@@ -799,7 +843,44 @@
         catch (e) { showError("passStepError", e.message); }
       });
     });
-    $("forgotPassBtn").addEventListener("click", async function () { isPasswordResetFlow = true; try { await sendSmsCode(pendingPhone); } catch (e) { showError("passStepError", e.message); } });
+    // فراموشی رمز: کد به ایمیل ثبت‌شده فرستاده می‌شود
+    let emailTimer = null;
+    async function sendEmailCode() {
+      const r = await api("requestEmailReset", { phone: pendingPhone });
+      $("resetEmailLabel").innerText = r.to; $("emailCodeInput").value = ""; showError("emailResetError", "");
+      showAuthStep("authStepEmailReset");
+      clearInterval(emailTimer); let s = r.resendSeconds || 120; const b = $("resendEmailBtn"); b.disabled = true; b.innerText = "ارسال مجدد (" + formatTimer(s) + ")";
+      emailTimer = setInterval(function () { s--; if (s <= 0) { clearInterval(emailTimer); b.disabled = false; b.innerText = "ارسال مجدد"; } else b.innerText = "ارسال مجدد (" + formatTimer(s) + ")"; }, 1000);
+    }
+    $("forgotPassBtn").addEventListener("click", function () { const btn = this; isPasswordResetFlow = true; showError("passStepError", "⏳ در حال ارسال ایمیل..."); withBusy(btn, async function () { try { await sendEmailCode(); showError("passStepError", ""); } catch (e) { showError("passStepError", e.message); } }); });
+    $("resendEmailBtn").addEventListener("click", function () { const btn = this; withBusy(btn, async function () { try { await sendEmailCode(); } catch (e) { showError("emailResetError", e.message); } }); });
+    $("backFromEmailResetBtn").addEventListener("click", function () { clearInterval(emailTimer); showAuthStep("authStepPassword"); });
+    $("verifyEmailCodeBtn").addEventListener("click", function () {
+      const btn = this;
+      withBusy(btn, async function () {
+        try {
+          const r = await api("verifyEmailReset", { phone: pendingPhone, code: onlyDigits($("emailCodeInput").value) });
+          clearInterval(emailTimer); otpToken = r.otpToken; resetNeedsEmail = false;
+          $("resetEmailBox").classList.add("hidden");
+          $("newResetPassInput").value = ""; $("newResetPassConfirmInput").value = ""; showError("resetPassError", ""); showAuthStep("authStepResetPass");
+        } catch (e) { showError("emailResetError", e.message); }
+      });
+    });
+    let resetNeedsEmail = false;
+    function readEmailPair(a, b, errId) {
+      const e1 = toEnDigits($(a).value).trim().toLowerCase(), e2 = toEnDigits($(b).value).trim().toLowerCase();
+      if (!e1) { showError(errId, "ایمیل را وارد کنید."); return null; }
+      if (!/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/.test(e1)) { showError(errId, "ایمیل نامعتبر است."); return null; }
+      if (e1 !== e2) { showError(errId, "ایمیل و تکرار آن یکسان نیست."); return null; }
+      return e1;
+    }
+    // تکرار ایمیل باید تایپ شود، نه کپی
+    document.querySelectorAll(".email-confirm").forEach(function (el) { el.addEventListener("paste", function (e) { e.preventDefault(); showToast("لطفاً ایمیل را دوباره تایپ کنید."); }); });
+    $("saveNeedEmailBtn").addEventListener("click", function () {
+      const btn = this, em = readEmailPair("needEmailInput", "needEmailConfirmInput", "needEmailError"); if (!em) return;
+      withBusy(btn, async function () { try { me = await api("updateProfile", { email: em, emailConfirm: em }); init(); } catch (e) { showError("needEmailError", e.message); } });
+    });
+    $("logoutFromNeedEmailBtn").addEventListener("click", function () { $("headerLogoutBtn").click(); });
     $("editPhoneFromPassBtn").addEventListener("click", function () { showAuthStep("authStep1"); resetPhoneInputBlank(); });
 
     $("verifyCodeBtn").addEventListener("click", function () {
@@ -808,6 +889,7 @@
         try {
           const r = await api("verifyOtp", { phone: pendingPhone, code: onlyDigits($("otpInput").value) });
           clearInterval(timerInterval); otpToken = r.otpToken;
+          resetNeedsEmail = !r.hasEmail; $("resetEmailBox").classList.toggle("hidden", !resetNeedsEmail);
           if (r.hasPassword || isPasswordResetFlow) { $("newResetPassInput").value = ""; $("newResetPassConfirmInput").value = ""; showError("resetPassError", ""); showAuthStep("authStepResetPass"); }
           else { $("firstTimeNameInput").value = r.name || ""; showError("step3Error", ""); showAuthStep("authStep3Name"); }
         } catch (e) { showError("step2Error", e.message); }
@@ -818,7 +900,9 @@
       const btn = this, p1 = toEnDigits($("newResetPassInput").value).trim(), p2 = toEnDigits($("newResetPassConfirmInput").value).trim();
       if (p1.length < 6) return showError("resetPassError", "رمز باید حداقل ۶ کاراکتر باشد.");
       if (p1 !== p2) return showError("resetPassError", "تکرار رمز یکسان نیست.");
-      withBusy(btn, async function () { try { afterLogin(await api("setPassword", { otpToken: otpToken, password: p1 })); } catch (e) { showError("resetPassError", e.message); } });
+      const extra = {};
+      if (resetNeedsEmail) { const em = readEmailPair("resetEmailInput", "resetEmailConfirmInput", "resetPassError"); if (!em) return; extra.email = em; extra.emailConfirm = em; }
+      withBusy(btn, async function () { try { afterLogin(await api("setPassword", Object.assign({ otpToken: otpToken, password: p1 }, extra))); } catch (e) { showError("resetPassError", e.message); } });
     });
 
     $("saveFirstNameBtn").addEventListener("click", function () {
@@ -826,7 +910,8 @@
       if (name.length < 2) return showError("step3Error", "نام را وارد کنید.");
       if (p1.length < 6) return showError("step3Error", "رمز باید حداقل ۶ کاراکتر باشد.");
       if (p1 !== p2) return showError("step3Error", "تکرار رمز یکسان نیست.");
-      withBusy(btn, async function () { try { afterLogin(await api("setPassword", { otpToken: otpToken, password: p1, name: name })); } catch (e) { showError("step3Error", e.message); } });
+      const em = readEmailPair("firstTimeEmailInput", "firstTimeEmailConfirmInput", "step3Error"); if (!em) return;
+      withBusy(btn, async function () { try { afterLogin(await api("setPassword", { otpToken: otpToken, password: p1, name: name, email: em, emailConfirm: em })); } catch (e) { showError("step3Error", e.message); } });
     });
 
     $("verifyAdmin2FABtn").addEventListener("click", function () {
@@ -1097,6 +1182,7 @@
       if (!me) return;
       $("profileInfo").innerText = "نام: " + me.name + (role() === "manager" ? " (مدیر)" : role() === "secretary" ? " (مسئول پذیرش)" : "") + " | موبایل: " + toFa(me.phone);
       $("profileLocationInput").value = me.locationLink || "";
+      $("profileEmailInput").value = me.email || ""; $("profileEmailConfirmInput").value = "";
       const box = $("profileAvatarBox"); box.innerHTML = "👤";
       if (me.avatarUrl) { loadImage(me.avatarUrl).then(function (u) { const img = document.createElement("img"); img.src = u; img.alt = "پروفایل"; box.innerHTML = ""; box.appendChild(img); }).catch(function () {}); }
       const isMgr = role() === "manager";
@@ -1111,7 +1197,10 @@
     }
     $("saveProfileBtn").addEventListener("click", function () {
       const btn = this;
-      withBusy(btn, async function () { try { me = await api("updateProfile", { locationLink: $("profileLocationInput").value.trim() }); showToast("پروفایل ذخیره شد"); } catch (e) { showToast(e.message); } });
+      const patch = { locationLink: $("profileLocationInput").value.trim() };
+      const newEm = toEnDigits($("profileEmailInput").value).trim().toLowerCase();
+      if (newEm !== (me.email || "")) { const em = readEmailPair("profileEmailInput", "profileEmailConfirmInput", "profileEmailError"); if (!em) return showToast($("profileEmailError").innerText); patch.email = em; patch.emailConfirm = em; }
+      withBusy(btn, async function () { try { me = await api("updateProfile", patch); renderProfile(); showToast("پروفایل ذخیره شد"); } catch (e) { showToast(e.message); } });
     });
     $("profileAvatarInput").addEventListener("change", async function (e) {
       const f = e.target.files[0]; if (!f || !me) return;
