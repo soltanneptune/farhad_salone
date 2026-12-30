@@ -66,6 +66,22 @@
     .phone-prefix { background: var(--active-pill); color: var(--active-text); font-weight: 700; padding: 10px 12px; font-size: 15px; border-right: 1px solid var(--border); }
     .phone-input-group input { border: none; margin: 0; border-radius: 0; font-size: 15px; letter-spacing: 1.5px; direction: ltr; text-align: left; flex: 1; background: transparent; }
     .email-in { direction: ltr; text-align: left; }
+    .sub-nav { display: flex; gap: 6px; margin-bottom: 12px; overflow-x: auto; scrollbar-width: none; }
+    .sub-nav::-webkit-scrollbar { display: none; }
+    .sub-chip { flex: 0 0 auto; padding: 8px 14px; border-radius: 999px; font-size: 12.5px; font-weight: 700; cursor: pointer; background: var(--surface); border: 1px solid var(--border); color: var(--muted); display: inline-flex; align-items: center; gap: 5px; }
+    .sub-chip.active { background: var(--active-pill); color: var(--active-text); border-color: rgba(138, 176, 255, 0.4); }
+    .wallet-card { background: linear-gradient(135deg, #1d57e8, #1542b8); border-radius: 16px; padding: 14px 16px; margin-bottom: 12px; color: #fff; }
+    .wallet-card .w-bal { font-size: 22px; font-weight: 700; margin: 2px 0; }
+    .wallet-card .w-note { font-size: 11px; opacity: 0.8; }
+    .tx-row { display: flex; justify-content: space-between; font-size: 12px; padding: 5px 0; border-bottom: 1px dashed var(--border); }
+    .tx-row:last-child { border-bottom: none; }
+    .tx-plus { color: #86efac; direction: ltr; } .tx-minus { color: #fca5a5; direction: ltr; }
+    .warn-line { color: #fbbf24; font-size: 12px; font-weight: 700; margin-top: 4px; }
+    .cancel-pill { display: inline-block; padding: 3px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; background: rgba(154, 163, 178, 0.15); color: var(--muted); }
+    .wallet-pay { background: var(--active-pill); border: 1px solid rgba(138, 176, 255, 0.3); border-radius: 12px; padding: 10px 12px; margin-bottom: 10px; font-size: 13px; }
+    .wallet-pay label { display: flex; gap: 8px; align-items: center; margin: 0; cursor: pointer; }
+    .blocked-card { border-color: rgba(239, 68, 68, 0.45) !important; }
+    .btn-sm { font-size: 11.5px; padding: 6px 10px; }
     .pw-wrap { position: relative; display: block; margin-top: 6px; margin-bottom: 12px; }
     .pw-wrap input { margin: 0 !important; padding-left: 44px !important; }
     .pw-eye { position: absolute; left: 6px; top: 50%; transform: translateY(-50%); width: 34px; height: 34px; padding: 0; margin: 0; border: none; background: transparent; color: var(--muted); display: flex; align-items: center; justify-content: center; cursor: pointer; border-radius: 8px; box-shadow: none; }
@@ -203,8 +219,10 @@
         <label style="margin-top:8px;">یا توضیح دلخواه بنویسید:</label>
         <input type="text" id="customRejectReasonInput" placeholder="مثلاً: لطفاً عکس واضح‌تری ارسال کنید..." />
         <div id="rejectModalError" class="error-msg" style="margin-bottom:8px;"></div>
+        <div id="rejectWalletNote" class="service-desc" style="font-size:11.5px;"></div>
+        <button type="button" class="success" style="width:100%; margin-bottom:8px;" id="confirmRejectCreditBtn">رد + برگشت پول به کیف پول (فیش درست بود)</button>
         <div style="display:flex; gap:8px;">
-          <button type="button" class="danger" style="flex:2;" id="confirmRejectBtn">ثبت رد فیش</button>
+          <button type="button" class="danger" style="flex:2;" id="confirmRejectBtn">رد بدون اعتبار</button>
           <button type="button" class="outline" style="flex:1;" id="cancelRejectBtn">انصراف</button>
         </div>
       </div>
@@ -219,6 +237,7 @@
     </div>
 
     <main>
+      <div id="subNav" class="sub-nav hidden"></div>
       <section id="authSection">
         <div id="authStep1" class="card">
           <div class="service-title">خوش آمدید به آرایشگاه فرهاد</div>
@@ -390,8 +409,13 @@
         <label>💈 انتخاب آرایشگر مورد نظر</label><div class="barbers-grid" id="customerBarbersGrid"></div>
         <label>انتخاب روز و تاریخ</label><select id="dateSelect"></select>
         <label>انتخاب ساعت خالی</label><div class="slots-grid" id="slotsGrid"></div>
-        <div class="payment-box">
+        <div id="walletPayBox" class="wallet-pay hidden">
+          <label><input type="checkbox" id="useWalletCheck" style="width:auto; margin:0;" /> <span>پرداخت از کیف پول (موجودی: <strong id="walletPayBalance"></strong>)</span></label>
+          <div id="walletPayInfo" style="font-size:12px; margin-top:6px; color:var(--active-text);"></div>
+        </div>
+        <div class="payment-box" id="paymentBox">
           <div style="font-size:13px; font-weight:700; margin-bottom:4px;">💳 واریز کارت‌به‌کارت و ارسال فیش</div>
+          <div id="payAmountLine" style="font-size:12px; text-align:center; margin-bottom:6px;"></div>
           <div class="card-row"><div class="card-number" id="shopCardNumber"></div><button type="button" class="copy-card-btn" id="copyCardBtn">📋 کپی</button></div>
           <div style="font-size:12px; text-align:center; font-weight:700; margin-bottom:10px;" id="shopCardHolder"></div>
           <label>بارگذاری تصویر فیش واریزی (الزامی)</label>
@@ -413,6 +437,7 @@
 
       <section id="bookingsTab" class="hidden">
         <div class="live-indicator"><span class="live-dot"></span>به‌روزرسانی خودکار</div>
+        <div id="walletCardBox"></div>
         <div class="service-title" id="bookingsHeader" style="margin-bottom:10px;">نوبت‌ها</div>
         <div id="pendingCustomerNotice" class="info-notice hidden"></div>
         <div id="bookingsList"></div>
@@ -464,6 +489,39 @@
         <div id="managerRejectedList"></div>
       </section>
 
+      <section id="managerCancelledTab" class="hidden">
+        <div class="live-indicator"><span class="live-dot"></span>به‌روزرسانی خودکار</div>
+        <div class="service-title" style="margin-bottom:6px;">🚫 نوبت‌های لغوشده</div>
+        <p class="service-desc">اگر مشتری قبل از بررسی فیش لغو کرده باشد، تا وقتی شما «فیش درست بود» را نزنید، اعتباری به کیف پولش نمی‌رود.</p>
+        <div id="managerCancelledList"></div>
+      </section>
+
+      <section id="customersTab" class="hidden">
+        <div class="service-title" style="margin-bottom:10px;">👥 مشتری‌ها</div>
+        <div class="filter-bar" id="customersFilterBar">
+          <div class="filter-pill active" data-filter="all">همه</div>
+          <div class="filter-pill" data-filter="credit" id="custCreditPill">دارای اعتبار</div>
+          <div class="filter-pill" data-filter="blocked">مسدودشده‌ها</div>
+        </div>
+        <input type="search" id="customersSearchInput" placeholder="جستجو با نام، موبایل یا ایمیل..." style="margin-bottom:10px;" />
+        <div id="customersTotalBox"></div>
+        <div id="customersList"></div>
+      </section>
+
+      <section id="salonSettingsTab" class="hidden">
+        <div id="managerSalonSettingsCard" class="card" style="border-color:rgba(138,176,255,0.35);">
+          <div class="service-title">⚙️ تنظیمات سالن (فقط مدیر)</div>
+          <label>شماره کارت بانکی سالن</label><input type="text" id="settingCardNumber" style="direction:ltr; text-align:center;" />
+          <label>نام صاحب کارت</label><input type="text" id="settingCardHolder" />
+          <label>ساعات کاری سالن (ساعت‌هایی که نوبت می‌دهید را انتخاب کنید)</label>
+          <div class="hours-grid" id="settingHoursGrid"></div>
+          <div class="hours-actions"><button type="button" class="outline" id="hoursAllBtn">همه</button><button type="button" class="outline" id="hoursNoneBtn">هیچ‌کدام</button></div>
+          <label>شماره موبایل مسئول پذیرش (اختیاری؛ با همین شماره وارد پنل پذیرش می‌شود)</label><input type="tel" id="settingSecretaryPhone" inputmode="numeric" maxlength="11" style="direction:ltr; text-align:center;" />
+          <label>رمز دوم جدید مدیریت (برای عدم تغییر خالی بگذارید)</label><input type="password" id="settingManager2FA" autocomplete="new-password" style="direction:ltr; text-align:center;" />
+          <button type="button" class="success" style="width:100%;" id="saveSalonSettingsBtn">💾 ذخیره تنظیمات سالن</button>
+        </div>
+      </section>
+
       <section id="profileTab" class="hidden">
         <div class="card">
           <div class="service-title" style="text-align:center; margin-bottom:12px;">اطلاعات حساب کاربری</div>
@@ -485,28 +543,16 @@
           <button type="button" style="width:100%;" id="saveProfileBtn">ذخیره تغییرات پروفایل</button>
         </div>
 
-        <div id="managerSalonSettingsCard" class="card hidden" style="border-color:rgba(138,176,255,0.35);">
-          <div class="service-title">⚙️ تنظیمات سالن (فقط مدیر)</div>
-          <label>شماره کارت بانکی سالن</label><input type="text" id="settingCardNumber" style="direction:ltr; text-align:center;" />
-          <label>نام صاحب کارت</label><input type="text" id="settingCardHolder" />
-          <label>ساعات کاری سالن (ساعت‌هایی که نوبت می‌دهید را انتخاب کنید)</label>
-          <div class="hours-grid" id="settingHoursGrid"></div>
-          <div class="hours-actions"><button type="button" class="outline" id="hoursAllBtn">همه</button><button type="button" class="outline" id="hoursNoneBtn">هیچ‌کدام</button></div>
-          <label>شماره موبایل مسئول پذیرش (اختیاری؛ با همین شماره وارد پنل پذیرش می‌شود)</label><input type="tel" id="settingSecretaryPhone" inputmode="numeric" maxlength="11" style="direction:ltr; text-align:center;" />
-          <label>رمز دوم جدید مدیریت (برای عدم تغییر خالی بگذارید)</label><input type="password" id="settingManager2FA" autocomplete="new-password" style="direction:ltr; text-align:center;" />
-          <button type="button" class="success" style="width:100%;" id="saveSalonSettingsBtn">💾 ذخیره تنظیمات سالن</button>
-        </div>
       </section>
     </main>
 
     <nav id="bottomNav" class="bottom-nav hidden" aria-label="ناوبری اصلی">
-      <div class="nav-item active" id="navServices" data-tab="services"><span>✂️</span><span class="nav-label">خدمات</span></div>
-      <div class="nav-item hidden" id="navManagerBarbers" data-tab="barbers"><span>💈</span><span class="nav-label">آرایشگران</span></div>
-      <div class="nav-item hidden" id="navManagerSecretary" data-tab="secretary"><span>🧾</span><span class="nav-label">منشی</span><span id="secretaryBadge" class="nav-badge amber hidden">0</span></div>
-      <div class="nav-item" id="navBookings" data-tab="bookings"><span>📅</span><span class="nav-label">نوبت‌ها</span><span id="bookingsBadge" class="nav-badge hidden">0</span></div>
-      <div class="nav-item hidden" id="navManagerApproved" data-tab="approved"><span>✅</span><span class="nav-label">تأیید شده</span><span id="approvedBadge" class="nav-badge green hidden">0</span></div>
-      <div class="nav-item hidden" id="navManagerRejected" data-tab="rejected"><span>❌</span><span class="nav-label">رد شده</span><span id="rejectedBadge" class="nav-badge hidden">0</span></div>
-      <div class="nav-item" id="navProfile" data-tab="profile"><span>⚙️</span><span class="nav-label">پروفایل</span></div>
+      <div class="nav-item active" id="navServices" data-tab="services" data-group="services"><span>✂️</span><span class="nav-label">خدمات</span></div>
+      <div class="nav-item" id="navBookings" data-tab="bookings" data-group="bookings"><span>📅</span><span class="nav-label">نوبت‌ها</span><span id="bookingsBadge" class="nav-badge hidden">0</span></div>
+      <div class="nav-item hidden" id="navStaffBookings" data-group="staffbook"><span>📋</span><span class="nav-label">نوبت‌ها</span><span id="secretaryBadge" class="nav-badge amber hidden">0</span></div>
+      <div class="nav-item hidden" id="navCustomers" data-group="customers"><span>👥</span><span class="nav-label">مشتری‌ها</span></div>
+      <div class="nav-item hidden" id="navSalon" data-group="salon"><span>💈</span><span class="nav-label">سالن</span></div>
+      <div class="nav-item" id="navProfile" data-tab="profile" data-group="profile"><span>⚙️</span><span class="nav-label">پروفایل</span></div>
     </nav>
   </div>
 
@@ -518,7 +564,7 @@
     const SALON_RULES = [
       "۱. ثبت نوبت پس از واریز وجه کارت‌به‌کارت و بارگذاری تصویر فیش معتبر انجام می‌شود؛ ارسال فیش به منزله تأیید نهایی نیست.",
       "۲. نوبت پس از بررسی و تأیید اصالت فیش توسط مسئول پذیرش، در بخش «نوبت‌ها» ثبت و نمایش داده می‌شود.",
-      "۳. لغو نوبت پس از تأیید نهایی، حداکثر تا ۶ ساعت پیش از ساعت مقرر و با هماهنگی تلفنی با سالن امکان‌پذیر است؛ در این صورت مبلغ به‌صورت اعتبار برای رزرو نوبت‌های بعدی نزد سالن ثبت می‌شود (امکان عودت نقدی وجود ندارد).",
+      "۳. لغو نوبت پس از تأیید نهایی، حداکثر تا ۶ ساعت پیش از ساعت مقرر از بخش «نوبت‌ها» امکان‌پذیر است؛ در این صورت مبلغ به کیف پول حساب شما برمی‌گردد و فقط برای رزرو نوبت‌های بعدی قابل استفاده است (امکان عودت نقدی وجود ندارد). اگر درخواستی را پیش از بررسی فیش لغو کنید، اعتبار آن پس از تأیید فیش توسط سالن ثبت می‌شود.",
       "۴. پس از پایان مهلت ۶ ساعته یا در صورت عدم حضور بدون هماهنگی، امکان لغو و انتقال اعتبار وجود ندارد (مگر با تشخیص مدیریت در موارد اضطراری).",
       "۵. در صورت لغو نوبت از سوی سالن، وجه به‌صورت کامل به‌عنوان اعتبار ثبت می‌شود یا امکان جابه‌جایی بدون هزینه فراهم می‌گردد.",
       "۶. لطفاً ۱۰ دقیقه پیش از ساعت مقرر در سالن حضور داشته باشید."
@@ -535,6 +581,11 @@
     let me = null;                 // اطلاعات کاربر از سرور
     let pub = null;                // خدمات، آرایشگران، تنظیمات عمومی، ساعت‌های پر و بسته
     let myBookings = [];           // نوبت‌های مشتری
+    let myWallet = { balance: 0, rows: [] };
+    let customersData = null, customersFilter = "all", customersQuery = "", openHistory = {};
+    const TAB_GROUP = { services: "services", bookings: "bookings", profile: "profile", secretary: "staffbook", approved: "staffbook", rejected: "staffbook", cancelled: "staffbook", customers: "customers", mgrservices: "salon", barbers: "salon", settings: "salon" };
+    const TAB_LABEL = { secretary: "در انتظار", approved: "تأیید شده", rejected: "رد شده", cancelled: "لغو شده", mgrservices: "خدمات", barbers: "آرایشگران", settings: "تنظیمات" };
+    const lastSub = {};
     let staffBookings = [];
     let preloaded = false;          // داده‌ها از قبل رسیده‌اند؛ درخواست دوباره لازم نیست
     let mgrSettings = null;
@@ -585,11 +636,17 @@
     }
 
     // ======= ارتباط با سرور (Google Apps Script) =======
+    // شناسهٔ تصادفی این گوشی (برای تشخیص حساب‌های تکراری و بلاک)
+    const DEVICE_ID = (function () {
+      let d = lsGet("farhad_dev");
+      if (!d || !/^[a-z0-9]{16,48}$/.test(d)) { d = ""; const a = "abcdefghijklmnopqrstuvwxyz0123456789"; for (let i = 0; i < 24; i++) d += a[Math.floor(Math.random() * a.length)]; lsSet("farhad_dev", d); }
+      return d;
+    })();
     async function api(action, payload) {
       let res;
       try {
         const ctl = new AbortController(), tmo = setTimeout(function () { ctl.abort(); }, (action === "uploadImage" || action === "getImage") ? 60000 : 25000);
-        res = await fetch(API_URL, { method: "POST", signal: ctl.signal, headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ action: action, payload: payload || {}, token: token }) });
+        res = await fetch(API_URL, { method: "POST", signal: ctl.signal, headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ action: action, payload: payload || {}, token: token, device: DEVICE_ID }) });
         clearTimeout(tmo);
       } catch (e) { throw new Error("ارتباط با سرور برقرار نشد. اینترنت را بررسی کنید."); }
       let j;
@@ -597,6 +654,7 @@
       if (!j.ok) {
         if (j.code === "AUTH") { hardLogout(); if (action !== "me") init(); }
         if (j.code === "PIN" && me) { me.needPin = true; init(); }
+        if (j.code === "BLOCKED" && me) { hardLogout(); init(); setTimeout(function () { showError("step1Error", j.error); }, 50); }
         throw new Error(j.error || "خطا");
       }
       return j.data;
@@ -648,6 +706,7 @@
       if (r.pub) { pub = r.pub; }
       if (r.me) me = r.me;
       if (r.myBookings) myBookings = r.myBookings;
+      if (r.wallet) myWallet = r.wallet;
       if (r.staffBookings) {
         staffBookings = r.staffBookings;
         const p = staffBookings.filter(function (b) { return b.status === "pending"; }).length;
@@ -659,7 +718,7 @@
     // نسخهٔ آخر روی گوشی نگه داشته می‌شود تا دفعهٔ بعد صفحه فوری باز شود
     function saveSnapshot() {
       if (!token || !me) return;
-      try { lsSet("farhad_snap", JSON.stringify({ t: token.slice(0, 12), me: me, pub: pub, myBookings: myBookings, staffBookings: staffBookings, at: Date.now() })); } catch (e) {}
+      try { lsSet("farhad_snap", JSON.stringify({ t: token.slice(0, 12), me: me, pub: pub, myBookings: myBookings, myWallet: myWallet, staffBookings: staffBookings, at: Date.now() })); } catch (e) {}
     }
     function loadSnapshot() {
       try {
@@ -686,9 +745,13 @@
     document.addEventListener("visibilitychange", function () { if (!document.hidden) refreshData(true); });
 
     function rerenderCurrent() {
-      if (currentTab === "services" && $("bookingForm").classList.contains("hidden")) { if (role() === "manager") renderManagerServices(); else renderServices(); }
+      if (currentTab === "services" && $("bookingForm").classList.contains("hidden")) renderServices();
+      if (currentTab === "mgrservices") renderManagerServices();
+      if (currentTab === "cancelled") renderManagerCancelled();
+      if (currentTab === "customers") loadCustomers(true);
       if (!$("bookingForm").classList.contains("hidden")) renderSlots();
       if (currentTab === "secretary") renderSecretaryQueue();
+      renderSubNav();
       if (currentTab === "bookings") renderBookings();
       if (currentTab === "approved") renderManagerApproved();
       if (currentTab === "rejected") renderManagerRejected();
@@ -697,8 +760,8 @@
 
     // ======= ناوبری و سربرگ =======
     function updateNotificationBadges() {
-      const sB = $("secretaryBadge"), bB = $("bookingsBadge"), aB = $("approvedBadge"), rB = $("rejectedBadge");
-      [sB, bB, aB, rB].forEach(function (el) { el.classList.add("hidden"); });
+      const sB = $("secretaryBadge"), bB = $("bookingsBadge");
+      [sB, bB].forEach(function (el) { el.classList.add("hidden"); });
       if (!inMain()) return;
       if (role() === "customer") {
         const c = myBookings.filter(function (b) { return b.status === "approved" && b.date >= pub.today; }).length;
@@ -707,10 +770,6 @@
       }
       const p = staffBookings.filter(function (b) { return b.status === "pending"; }).length;
       if (p > 0) { sB.innerText = faNum(p); sB.classList.remove("hidden"); }
-      if (role() === "manager") {
-        const a = staffBookings.filter(function (b) { return b.status === "approved" && b.date === dayIso(0); }).length;
-        if (a > 0) { aB.innerText = faNum(a); aB.classList.remove("hidden"); }
-      }
     }
 
     function updateHeaderAndNav() {
@@ -720,8 +779,8 @@
       if (!inMain()) { nav.classList.add("hidden"); return; }
       logoutBtn.classList.remove("hidden");
       let items;
-      if (role() === "manager") { roleTag.innerText = "👑 مدیر"; items = ["navServices", "navManagerBarbers", "navManagerSecretary", "navManagerApproved", "navManagerRejected", "navProfile"]; }
-      else if (role() === "secretary") { roleTag.innerText = "📋 مسئول پذیرش"; items = ["navManagerSecretary", "navProfile"]; }
+      if (role() === "manager") { roleTag.innerText = "👑 مدیر"; items = ["navStaffBookings", "navCustomers", "navSalon", "navProfile"]; }
+      else if (role() === "secretary") { roleTag.innerText = "📋 مسئول پذیرش"; items = ["navStaffBookings", "navCustomers", "navProfile"]; }
       else { rulesBtn.classList.remove("hidden"); items = ["navServices", "navBookings", "navProfile"]; }
       if (role() !== "customer") roleTag.classList.remove("hidden");
       items.forEach(function (id) { $(id).classList.remove("hidden"); });
@@ -730,34 +789,56 @@
     }
 
     function allowedTabs() {
-      if (role() === "manager") return ["services", "barbers", "secretary", "approved", "rejected", "profile"];
-      if (role() === "secretary") return ["secretary", "profile"];
+      if (role() === "manager") return ["secretary", "approved", "rejected", "cancelled", "customers", "mgrservices", "barbers", "settings", "profile"];
+      if (role() === "secretary") return ["secretary", "cancelled", "customers", "profile"];
       return ["services", "bookings", "profile"];
+    }
+    function groupTabs(g) { return allowedTabs().filter(function (t) { return TAB_GROUP[t] === g; }); }
+    const ALL_TAB_SECTIONS = ["servicesTab", "managerBarbersTab", "managerSecretaryTab", "bookingsTab", "managerApprovedTab", "managerRejectedTab", "managerCancelledTab", "customersTab", "salonSettingsTab", "profileTab", "bookingForm"];
+
+    function renderSubNav() {
+      const box = $("subNav"), g = TAB_GROUP[currentTab], tabs = groupTabs(g);
+      if (!inMain() || tabs.length < 2) { box.classList.add("hidden"); box.innerHTML = ""; return; }
+      const pending = staffBookings.filter(function (b) { return b.status === "pending"; }).length;
+      const waitCredit = staffBookings.filter(function (b) { return b.status === "cancelled" && b.cancelledBy === "customer" && String(b.credited).indexOf("r") === -1 && b.price - (b.walletUsed || 0) > 0; }).length;
+      box.innerHTML = "";
+      tabs.forEach(function (t) {
+        const c = document.createElement("div"); c.className = "sub-chip" + (t === currentTab ? " active" : "");
+        let badge = "";
+        if (t === "secretary" && pending) badge = "<span class='nav-badge amber'>" + faNum(pending) + "</span>";
+        if (t === "cancelled" && waitCredit) badge = "<span class='nav-badge'>" + faNum(waitCredit) + "</span>";
+        c.innerHTML = escapeHtml(TAB_LABEL[t] || t) + badge;
+        c.addEventListener("click", function () { switchTab(t); });
+        box.appendChild(c);
+      });
+      box.classList.remove("hidden");
     }
 
     function switchTab(tab) {
       if (allowedTabs().indexOf(tab) === -1) tab = allowedTabs()[0];
-      currentTab = tab;
-      document.querySelectorAll(".nav-item").forEach(function (n) { n.classList.toggle("active", n.dataset.tab === tab); });
-      ["servicesTab", "managerBarbersTab", "managerSecretaryTab", "bookingsTab", "managerApprovedTab", "managerRejectedTab", "profileTab", "bookingForm"].forEach(function (id) { $(id).classList.add("hidden"); });
-      if (tab === "services") {
-        $("servicesTab").classList.remove("hidden");
-        const mgr = role() === "manager";
-        $("customerServicesWrap").classList.toggle("hidden", mgr);
-        $("managerServicesWrap").classList.toggle("hidden", !mgr);
-        if (mgr) renderManagerServices(); else renderServices();
-      }
+      currentTab = tab; lastSub[TAB_GROUP[tab]] = tab;
+      document.querySelectorAll(".nav-item").forEach(function (n) { n.classList.toggle("active", n.dataset.group === TAB_GROUP[tab]); });
+      ALL_TAB_SECTIONS.forEach(function (id) { $(id).classList.add("hidden"); });
+      renderSubNav();
+      if (tab === "services") { $("servicesTab").classList.remove("hidden"); $("customerServicesWrap").classList.remove("hidden"); $("managerServicesWrap").classList.add("hidden"); renderServices(); }
+      if (tab === "mgrservices") { $("servicesTab").classList.remove("hidden"); $("customerServicesWrap").classList.add("hidden"); $("managerServicesWrap").classList.remove("hidden"); renderManagerServices(); }
       if (tab === "barbers") { $("managerBarbersTab").classList.remove("hidden"); renderManagerBarbers(); }
+      if (tab === "settings") { $("salonSettingsTab").classList.remove("hidden"); renderSalonSettings(); }
       if (tab === "secretary") { $("managerSecretaryTab").classList.remove("hidden"); renderSecretaryQueue(); }
       if (tab === "bookings") { $("bookingsTab").classList.remove("hidden"); renderBookings(); }
       if (tab === "approved") { $("managerApprovedTab").classList.remove("hidden"); populateDates(); populateBarberSelects(); renderAdminBlockSlots(); renderManagerApproved(); }
       if (tab === "rejected") { $("managerRejectedTab").classList.remove("hidden"); renderManagerRejected(); }
+      if (tab === "cancelled") { $("managerCancelledTab").classList.remove("hidden"); renderManagerCancelled(); }
+      if (tab === "customers") { $("customersTab").classList.remove("hidden"); renderCustomers(); loadCustomers(false); }
       if (tab === "profile") { $("profileTab").classList.remove("hidden"); renderProfile(); }
     }
-    document.querySelectorAll(".nav-item").forEach(function (n) { n.addEventListener("click", function () { switchTab(n.dataset.tab); }); });
+    document.querySelectorAll(".nav-item").forEach(function (n) { n.addEventListener("click", function () {
+      const g = n.dataset.group; const tabs = groupTabs(g);
+      switchTab(lastSub[g] && tabs.indexOf(lastSub[g]) !== -1 ? lastSub[g] : (tabs[0] || n.dataset.tab));
+    }); });
 
     // ======= شروع =======
-    function hideAllMainSections() { ["authSection", "rulesSection", "servicesTab", "managerBarbersTab", "managerSecretaryTab", "bookingsTab", "managerApprovedTab", "managerRejectedTab", "profileTab", "bookingForm"].forEach(function (id) { $(id).classList.add("hidden"); }); }
+    function hideAllMainSections() { ["authSection", "rulesSection"].concat(ALL_TAB_SECTIONS).forEach(function (id) { $(id).classList.add("hidden"); }); $("subNav").classList.add("hidden"); }
     function showAuthStep(id) { ["authStep1", "authStepPassword", "authStep2", "authStepResetPass", "authStepAdmin2FA", "authStep3Name", "authStepEmailReset", "authStepNeedEmail"].forEach(function (x) { $(x).classList.add("hidden"); }); $(id).classList.remove("hidden"); }
 
     async function init() {
@@ -782,7 +863,7 @@
       // اول نسخهٔ ذخیره‌شده روی گوشی را فوری نشان بده، بعد از سرور تازه کن
       const snap = loadSnapshot();
       if (snap && snap.me && snap.pub) {
-        me = snap.me; pub = snap.pub; myBookings = snap.myBookings || []; staffBookings = snap.staffBookings || [];
+        me = snap.me; pub = snap.pub; myBookings = snap.myBookings || []; myWallet = snap.myWallet || { balance: 0, rows: [] }; staffBookings = snap.staffBookings || [];
         preloaded = true; await init();
         refreshData(true);
         return;
@@ -794,7 +875,7 @@
       init();
     }
 
-    function hardLogout() { clearInterval(pollTimer); clearInterval(timerInterval); token = ""; me = null; lsDel("farhad_token"); lsDel("farhad_snap"); myBookings = []; staffBookings = []; mgrSettings = null; }
+    function hardLogout() { clearInterval(pollTimer); clearInterval(timerInterval); token = ""; me = null; lsDel("farhad_token"); lsDel("farhad_snap"); myBookings = []; myWallet = { balance: 0, rows: [] }; staffBookings = []; mgrSettings = null; customersData = null; }
     function afterLogin(res) { token = res.token; lsSet("farhad_token", token); me = res.me; init(); }
 
     $("headerLogoutBtn").addEventListener("click", async function () { const t = token; hardLogout(); init(); if (t) { token = t; api("logout").catch(function () {}); token = ""; } });
@@ -962,8 +1043,26 @@
       $("servicesTab").classList.add("hidden"); $("bookingForm").classList.remove("hidden");
       $("selectedServiceTitle").innerText = toFa(selectedService.title);
       $("selectedServiceMeta").innerText = toFa(selectedService.duration) + " — " + priceLabel(selectedService.price);
+      const bal = myWallet.balance || 0;
+      $("useWalletCheck").checked = bal > 0;
+      $("walletPayBox").classList.toggle("hidden", !(bal > 0));
+      $("walletPayBalance").innerText = priceLabel(bal);
+      updatePayBox();
       populateDates(); renderCustomerBarbers(); renderSlots();
     }
+    function payParts() {
+      const price = selectedService ? Number(selectedService.price) || 0 : 0;
+      const w = $("useWalletCheck").checked ? Math.min(price, myWallet.balance || 0) : 0;
+      return { price: price, wallet: w, rest: price - w };
+    }
+    function updatePayBox() {
+      const p = payParts();
+      $("walletPayInfo").innerText = p.wallet ? (p.rest ? priceLabel(p.wallet) + " از کیف پول کم می‌شود؛ باقی‌مانده " + priceLabel(p.rest) + " را کارت‌به‌کارت کنید." : "کل مبلغ از کیف پول پرداخت می‌شود؛ فیش لازم نیست.") : "";
+      $("paymentBox").classList.toggle("hidden", p.rest === 0);
+      $("payAmountLine").innerHTML = "مبلغ قابل واریز: <strong>" + priceLabel(p.rest) + "</strong>";
+      $("confirmBookingBtn").innerText = p.rest === 0 ? "پرداخت از کیف پول و ثبت درخواست" : "ارسال فیش و ثبت درخواست";
+    }
+    $("useWalletCheck").addEventListener("change", updatePayBox);
     function renderCustomerBarbers() {
       const g = $("customerBarbersGrid"); g.innerHTML = "";
       pub.barbers.forEach(function (b) {
@@ -1003,13 +1102,14 @@
       const btn = this; showError("bookingError", "");
       if (!selectedBarberId) return showError("bookingError", "آرایشگر را انتخاب کنید.");
       if (!selectedSlot) return showError("bookingError", "ساعت را انتخاب کنید.");
-      if (!receiptBlob) return showError("bookingError", "تصویر فیش الزامی است.");
+      const parts = payParts();
+      if (parts.rest > 0 && !receiptBlob) return showError("bookingError", "تصویر فیش الزامی است.");
       if (!$("bookingPolicyConsent").checked) return showError("bookingError", "لطفاً قانون لغو را تأیید کنید.");
       withBusy(btn, async function () {
         try {
-          const up = await uploadImage(receiptBlob, "receipt");
-          await api("createBooking", { serviceId: selectedService.id, barberId: selectedBarberId, date: $("dateSelect").value, time: selectedSlot, receiptUrl: up.url, receiptPublicId: up.publicId, refCode: onlyDigits($("receiptRefInput").value), consent: true });
-          showToast("✅ فیش ارسال شد؛ پس از بررسی، نتیجه را در «نوبت‌ها» ببینید.");
+          const up = parts.rest > 0 ? await uploadImage(receiptBlob, "receipt") : { url: "", publicId: "" };
+          await api("createBooking", { serviceId: selectedService.id, barberId: selectedBarberId, date: $("dateSelect").value, time: selectedSlot, receiptUrl: up.url, receiptPublicId: up.publicId, refCode: onlyDigits($("receiptRefInput").value), useWallet: parts.wallet > 0, consent: true });
+          showToast(parts.rest > 0 ? "✅ فیش ارسال شد؛ پس از بررسی، نتیجه را در «نوبت‌ها» ببینید." : "✅ درخواست ثبت شد؛ پس از بررسی، نتیجه را در «نوبت‌ها» ببینید.");
           $("bookingForm").classList.add("hidden");
           await refreshData(true);
           switchTab("bookings");
@@ -1020,27 +1120,54 @@
     function statusPill(b) {
       if (b.status === "approved") return "<span class='status-pill'>تأیید نهایی ✅</span>";
       if (b.status === "rejected") return "<span class='rejected-pill'>فیش رد شد</span>";
+      if (b.status === "cancelled") return "<span class='cancel-pill'>" + (b.cancelledBy === "salon" ? "لغو از طرف سالن" : "لغو شده") + "</span>";
       return "<span class='pending-pill'>در انتظار بررسی</span>";
     }
+    function txRowsHtml(rows) {
+      if (!rows || !rows.length) return "<div class='service-desc' style='margin:0;font-size:12px;'>هنوز تراکنشی ندارید.</div>";
+      return rows.map(function (r) {
+        const d = r.at ? new Intl.DateTimeFormat("fa-IR", { day: "numeric", month: "long", timeZone: "Asia/Tehran" }).format(new Date(r.at)) : "";
+        return "<div class='tx-row'><span>" + escapeHtml(toFa(String(r.reason || "").replace(/(\d{4}-\d{2}-\d{2})/g, function (d) { return dateLabel(d); }).replace(/ (\d{2}:\d{2})/, " ساعت $1"))) + " <span style='color:var(--muted);font-size:11px;'>" + d + "</span></span><span class='" + (r.amount >= 0 ? "tx-plus" : "tx-minus") + "'>" + (r.amount >= 0 ? "+" : "−") + faNum(Math.abs(r.amount)) + "</span></div>";
+      }).join("");
+    }
+    function hoursLeft(b) { try { return (new Date(b.date + "T" + b.time + ":00+03:30").getTime() - Date.now()) / 3600000; } catch (e) { return 0; } }
     function renderBookings() {
       const list = $("bookingsList"), notice = $("pendingCustomerNotice"); list.innerHTML = ""; notice.classList.add("hidden");
+      $("walletCardBox").innerHTML = "<div class='wallet-card'><div class='w-note'>موجودی کیف پول</div><div class='w-bal'>" + priceLabel(myWallet.balance || 0) + "</div><div class='w-note'>فقط برای رزرو نوبت · نقد نمی‌شود</div></div>" + (myWallet.rows && myWallet.rows.length ? "<div class='card'>" + txRowsHtml(myWallet.rows.slice(0, 8)) + "</div>" : "");
       const pending = myBookings.filter(function (b) { return b.status === "pending"; });
       if (pending.length) { notice.innerHTML = "⏳ شما <strong>" + faNum(pending.length) + " درخواست رزرو</strong> در انتظار بررسی دارید."; notice.classList.remove("hidden"); }
       if (!myBookings.length) { list.innerHTML = "<div class='card'><div class='service-desc'>هنوز نوبتی ثبت نکرده‌اید.</div></div>"; return; }
       myBookings.forEach(function (b) {
         const div = document.createElement("div"); div.className = "card";
         if (b.status === "rejected") div.style.borderColor = "rgba(239,68,68,0.35)";
-        div.innerHTML = "<div style='display:flex;justify-content:space-between;margin-bottom:6px;'><span class='service-title'>" + escapeHtml(toFa(b.serviceTitle)) + "</span>" + statusPill(b) + "</div><div class='service-desc' style='margin-bottom:0;'>💈 " + escapeHtml(toFa(b.barberName)) + "<br/>📅 " + escapeHtml(dateLabel(b.date)) + " — ⏰ " + faTime(b.time) + (b.status === "rejected" ? "<div class='reject-notice'><strong>علت رد:</strong> " + escapeHtml(toFa(b.rejectReason || "فیش نامعتبر بود")) + "</div>" : "") + "</div>";
+        let pay = b.walletUsed ? "<br/>👛 " + priceLabel(b.walletUsed) + " از کیف پول" + (b.price - b.walletUsed > 0 ? " + " + priceLabel(b.price - b.walletUsed) + " با فیش" : "") : "";
+        let extra = "";
+        if (b.status === "rejected") extra = "<div class='reject-notice'><strong>علت رد:</strong> " + escapeHtml(toFa(b.rejectReason || "فیش نامعتبر بود")) + "</div>";
+        if ((b.status === "rejected" || b.status === "cancelled") && b.credited) extra += "<div style='color:#86efac;font-size:12px;margin-top:6px;'>👛 مبلغ به کیف پول شما برگشت.</div>";
+        if (b.status === "cancelled" && b.cancelledBy === "customer" && String(b.credited).indexOf("r") === -1 && b.price - (b.walletUsed || 0) > 0) extra = "<div class='info-notice' style='margin:8px 0 0;'>اعتبار این نوبت پس از تأیید فیش توسط سالن به کیف پول شما اضافه می‌شود.</div>";
+        let action = "";
+        const future = hoursLeft(b) > 0;
+        if (b.status === "pending" && future) action = "<div class='actions-row'><button type='button' class='outline cancel-b btn-sm'>لغو درخواست</button></div>";
+        if (b.status === "approved" && future) action = hoursLeft(b) >= 6 ? "<div class='actions-row'><button type='button' class='danger cancel-b btn-sm'>لغو نوبت</button></div><div class='service-desc' style='font-size:11px;margin:4px 0 0;'>تا ۶ ساعت قبل از نوبت؛ مبلغ به کیف پول برمی‌گردد.</div>" : "<div class='service-desc' style='font-size:11px;margin:6px 0 0;'>کمتر از ۶ ساعت مانده؛ برای لغو با آرایشگاه تماس بگیرید.</div>";
+        div.innerHTML = "<div style='display:flex;justify-content:space-between;margin-bottom:6px;'><span class='service-title'>" + escapeHtml(toFa(b.serviceTitle)) + "</span>" + statusPill(b) + "</div><div class='service-desc' style='margin-bottom:0;'>💈 " + escapeHtml(toFa(b.barberName)) + "<br/>📅 " + escapeHtml(dateLabel(b.date)) + " — ⏰ " + faTime(b.time) + pay + extra + "</div>" + action;
+        const cb = div.querySelector(".cancel-b");
+        if (cb) cb.addEventListener("click", function () {
+          const msg = b.status === "approved" ? "نوبت لغو شود؟ مبلغ " + priceLabel(b.price) + " به کیف پول شما برمی‌گردد." : "درخواست لغو شود؟" + (b.price - (b.walletUsed || 0) > 0 ? " مبلغ فیش پس از تأیید سالن به کیف پول شما اضافه می‌شود." : "");
+          if (!confirm(msg)) return;
+          const btn = this; withBusy(btn, async function () { try { await api("cancelBooking", { id: b.id }); showToast("نوبت لغو شد."); await refreshData(true); } catch (e) { showToast(e.message); } });
+        });
         list.appendChild(div);
       });
     }
 
     // ======= منشی و مدیر =======
     function bookingInfoHtml(b) {
-      return "👤 <strong>" + escapeHtml(toFa(b.name)) + "</strong> (" + escapeHtml(toFa(b.phone)) + ")<br/>💈 " + escapeHtml(toFa(b.barberName)) + "<br/>📅 " + escapeHtml(dateLabel(b.date)) + " — ⏰ " + faTime(b.time) + "<br/>💰 " + priceLabel(b.price) + (b.refCode ? "<br/>🔢 کد پیگیری: <strong>" + escapeHtml(toFa(b.refCode)) + "</strong>" : "");
+      const pay = b.walletUsed ? " (" + (b.price - b.walletUsed > 0 ? priceLabel(b.walletUsed) + " کیف پول + " + priceLabel(b.price - b.walletUsed) + " فیش" : "کامل از کیف پول") + ")" : "";
+      const warn = (b.dupReceipt ? "<div class='warn-line'>⚠️ فیش تکراری: همین عکس قبلاً هم فرستاده شده</div>" : "") + (b.devAccounts > 1 ? "<div class='warn-line'>📱 از این گوشی " + faNum(b.devAccounts) + " حساب ساخته شده</div>" : "");
+      return "👤 <strong>" + escapeHtml(toFa(b.name)) + "</strong> (" + escapeHtml(toFa(b.phone)) + ")<br/>💈 " + escapeHtml(toFa(b.barberName)) + "<br/>📅 " + escapeHtml(dateLabel(b.date)) + " — ⏰ " + faTime(b.time) + "<br/>💰 " + priceLabel(b.price) + pay + (b.refCode ? "<br/>🔢 کد پیگیری: <strong>" + escapeHtml(toFa(b.refCode)) + "</strong>" : "") + warn;
     }
-    async function setStatus(id, status, reason) {
-      await api("decideBooking", { id: id, status: status, reason: reason || "" });
+    async function setStatus(id, status, reason, credit) {
+      await api("decideBooking", { id: id, status: status, reason: reason || "", credit: !!credit });
       await refreshData(true);
     }
     function renderSecretaryQueue() {
@@ -1051,8 +1178,9 @@
       if (!items.length) { list.innerHTML = "<div class='card'><div class='service-desc' style='margin:0;'>در حال حاضر هیچ فیشی در انتظار بررسی نیست.</div></div>"; return; }
       items.forEach(function (b) {
         const div = document.createElement("div"); div.className = "card";
-        div.innerHTML = "<div style='display:flex;justify-content:space-between;margin-bottom:6px;'><span class='service-title'>" + escapeHtml(toFa(b.serviceTitle)) + "</span><span class='pending-pill'>در انتظار تطبیق</span></div><div class='service-desc'>" + bookingInfoHtml(b) + "</div><div class='actions-row'><button type='button' class='outline view-receipt-btn' style='font-size:12px;'>🖼️ مشاهده فیش</button><button type='button' class='success approve-btn' style='flex:1;font-size:12px;'>✅ تأیید نهایی</button><button type='button' class='danger reject-btn' style='flex:1;font-size:12px;'>❌ رد فیش</button></div>";
-        div.querySelector(".view-receipt-btn").addEventListener("click", function () { openImageZoom(b.receiptUrl); });
+        div.innerHTML = "<div style='display:flex;justify-content:space-between;margin-bottom:6px;'><span class='service-title'>" + escapeHtml(toFa(b.serviceTitle)) + "</span><span class='pending-pill'>در انتظار تطبیق</span></div><div class='service-desc'>" + bookingInfoHtml(b) + "</div><div class='actions-row'>" + (b.receiptUrl ? "<button type='button' class='outline view-receipt-btn' style='font-size:12px;'>🖼️ مشاهده فیش</button>" : "") + "<button type='button' class='success approve-btn' style='flex:1;font-size:12px;'>✅ تأیید نهایی</button><button type='button' class='danger reject-btn' style='flex:1;font-size:12px;'>❌ رد</button></div><div class='actions-row'><button type='button' class='outline block-btn btn-sm' style='color:#fca5a5;border-color:rgba(239,68,68,0.5);'>⛔ بلاک این مشتری</button></div>";
+        if (b.receiptUrl) div.querySelector(".view-receipt-btn").addEventListener("click", function () { openImageZoom(b.receiptUrl); });
+        div.querySelector(".block-btn").addEventListener("click", function () { blockCustomer(b.phone, b.name, this); });
         div.querySelector(".approve-btn").addEventListener("click", function () { const btn = this; withBusy(btn, async function () { try { await setStatus(b.id, "approved"); showToast("فیش تأیید شد."); } catch (e) { showToast(e.message); } }); });
         div.querySelector(".reject-btn").addEventListener("click", function () { openRejectModal(b.id); });
         list.appendChild(div);
@@ -1062,11 +1190,99 @@
 
     function decidedCard(b, withReason) {
       const div = document.createElement("div"); div.className = "card";
-      div.innerHTML = "<div class='service-title' style='margin-bottom:6px;'>" + escapeHtml(toFa(b.serviceTitle)) + "</div><div class='service-desc'>" + bookingInfoHtml(b) + (withReason && b.rejectReason ? "<div class='reject-notice'><strong>علت رد:</strong> " + escapeHtml(b.rejectReason) + "</div>" : "") + "</div><div class='actions-row'><button type='button' class='outline view-img-btn' style='font-size:11px;padding:6px 10px;'>مشاهده فیش</button><button type='button' class='outline undo-btn' style='font-size:11px;padding:6px 10px;'>↩️ بازگشت به پذیرش</button></div>";
-      div.querySelector(".view-img-btn").addEventListener("click", function () { openImageZoom(b.receiptUrl); });
-      div.querySelector(".undo-btn").addEventListener("click", function () { const btn = this; withBusy(btn, async function () { try { await setStatus(b.id, "pending"); showToast("به صف پذیرش بازگردانده شد."); } catch (e) { showToast(e.message); } }); });
+      const canUndo = !b.credited && b.status !== "cancelled";
+      const salonCancel = b.status === "approved" && role() === "manager" && hoursLeft(b) > 0;
+      div.innerHTML = "<div style='display:flex;justify-content:space-between;margin-bottom:6px;'><span class='service-title'>" + escapeHtml(toFa(b.serviceTitle)) + "</span>" + statusPill(b) + "</div><div class='service-desc'>" + bookingInfoHtml(b) + (withReason && b.rejectReason ? "<div class='reject-notice'><strong>علت رد:</strong> " + escapeHtml(b.rejectReason) + "</div>" : "") + (b.credited ? "<div style='color:#86efac;font-size:12px;margin-top:4px;'>👛 پول به کیف پول مشتری برگشته</div>" : "") + "</div><div class='actions-row'>" + (b.receiptUrl ? "<button type='button' class='outline view-img-btn' style='font-size:11px;padding:6px 10px;'>مشاهده فیش</button>" : "") + (canUndo ? "<button type='button' class='outline undo-btn' style='font-size:11px;padding:6px 10px;'>↩️ بازگشت به پذیرش</button>" : "") + (salonCancel ? "<button type='button' class='danger salon-cancel-btn' style='font-size:11px;padding:6px 10px;'>لغو از طرف سالن</button>" : "") + "</div>";
+      if (b.receiptUrl) div.querySelector(".view-img-btn").addEventListener("click", function () { openImageZoom(b.receiptUrl); });
+      if (canUndo) div.querySelector(".undo-btn").addEventListener("click", function () { const btn = this; withBusy(btn, async function () { try { await setStatus(b.id, "pending"); showToast("به صف پذیرش بازگردانده شد."); } catch (e) { showToast(e.message); } }); });
+      if (salonCancel) div.querySelector(".salon-cancel-btn").addEventListener("click", function () {
+        const reason = prompt("نوبت از طرف سالن لغو می‌شود و " + priceLabel(b.price) + " به کیف پول مشتری برمی‌گردد.\nعلت (برای مشتری):", "آرایشگر در دسترس نیست");
+        if (reason === null) return;
+        const btn = this; withBusy(btn, async function () { try { await setStatus(b.id, "cancelled", reason); showToast("نوبت لغو شد و پول به کیف پول مشتری برگشت."); } catch (e) { showToast(e.message); } });
+      });
       return div;
     }
+    function renderManagerCancelled() {
+      const list = $("managerCancelledList"); list.innerHTML = "";
+      const items = staffBookings.filter(function (b) { return b.status === "cancelled"; }).sort(function (x, y) { return (x.cancelledAt || "") < (y.cancelledAt || "") ? 1 : -1; });
+      if (!items.length) { list.innerHTML = "<div class='card'><div class='service-desc' style='margin:0;'>نوبت لغوشده‌ای وجود ندارد.</div></div>"; return; }
+      items.forEach(function (b) {
+        const div = document.createElement("div"); div.className = "card";
+        const rest = b.price - (b.walletUsed || 0), needCheck = b.cancelledBy === "customer" && rest > 0 && String(b.credited).indexOf("r") === -1;
+        const who = b.cancelledBy === "salon" ? "لغو از طرف سالن" : "لغو توسط مشتری";
+        div.innerHTML = "<div style='display:flex;justify-content:space-between;margin-bottom:6px;'><span class='service-title'>" + escapeHtml(toFa(b.serviceTitle)) + "</span><span class='cancel-pill'>" + who + "</span></div><div class='service-desc'>" + bookingInfoHtml(b) + (b.rejectReason ? "<div class='reject-notice'><strong>علت:</strong> " + escapeHtml(toFa(b.rejectReason)) + "</div>" : "") + (needCheck ? "<div class='warn-line'>فیش بررسی نشده؛ " + priceLabel(rest) + " منتظر تأیید شما</div>" : (b.credited ? "<div style='color:#86efac;font-size:12px;margin-top:4px;'>👛 اعتبار به کیف پول مشتری رفته</div>" : "")) + "</div><div class='actions-row'>" + (b.receiptUrl ? "<button type='button' class='outline view-img-btn btn-sm'>مشاهده فیش</button>" : "") + (needCheck ? "<button type='button' class='success ok-btn btn-sm' style='flex:1;'>فیش درست بود → اعتبار</button>" : "") + "</div>";
+        if (b.receiptUrl) div.querySelector(".view-img-btn").addEventListener("click", function () { openImageZoom(b.receiptUrl); });
+        if (needCheck) div.querySelector(".ok-btn").addEventListener("click", function () {
+          if (!confirm(priceLabel(rest) + " به کیف پول " + toFa(b.name) + " اضافه شود؟")) return;
+          const btn = this; withBusy(btn, async function () { try { await api("receiptValid", { id: b.id }); showToast("اعتبار ثبت شد."); await refreshData(true); } catch (e) { showToast(e.message); } });
+        });
+        list.appendChild(div);
+      });
+    }
+
+    // ======= مشتری‌ها، کیف پول و بلاک =======
+    async function loadCustomers(silent) {
+      try { customersData = await api("customers"); if (currentTab === "customers") renderCustomers(); }
+      catch (e) { if (!silent) showToast(e.message); }
+    }
+    function renderCustomers() {
+      const list = $("customersList"), tot = $("customersTotalBox"); list.innerHTML = ""; tot.innerHTML = "";
+      if (!customersData) { list.innerHTML = "<div class='card'><div class='service-desc' style='margin:0;'>⏳ در حال بارگذاری...</div></div>"; return; }
+      const isMgr = customersData.canWallet;
+      $("custCreditPill").classList.toggle("hidden", !isMgr);
+      if (isMgr) tot.innerHTML = "<div class='card'><div class='service-desc' style='margin:0;'>جمع اعتبار کیف پول مشتری‌ها</div><div class='service-title' style='margin:0;'>" + priceLabel(customersData.total || 0) + "</div></div>";
+      const q = customersQuery.trim().toLowerCase(), qd = onlyDigits(q);
+      const items = customersData.list.filter(function (c) {
+        if (customersFilter === "credit" && !(c.balance > 0)) return false;
+        if (customersFilter === "blocked" && !c.blocked) return false;
+        if (!q) return true;
+        return String(c.name).toLowerCase().indexOf(q) !== -1 || (qd && c.phone.indexOf(qd) !== -1) || String(c.email).toLowerCase().indexOf(q) !== -1;
+      }).slice(0, 200);
+      if (!items.length) { list.innerHTML = "<div class='card'><div class='service-desc' style='margin:0;'>مشتری‌ای پیدا نشد.</div></div>"; return; }
+      items.forEach(function (c) {
+        const div = document.createElement("div"); div.className = "card" + (c.blocked ? " blocked-card" : "");
+        let html = "<div style='display:flex;justify-content:space-between;align-items:center;'><span class='service-title' style='margin:0;'>" + escapeHtml(toFa(c.name || "بی‌نام")) + "</span><span style='direction:ltr;font-size:12px;color:var(--muted);'>" + escapeHtml(toFa(c.phone)) + "</span></div>";
+        html += "<div class='service-desc' style='margin:4px 0 0;'>" + (c.email ? "<span style='direction:ltr;unicode-bidi:embed;'>" + escapeHtml(c.email) + "</span><br/>" : "") + (isMgr ? "موجودی: <strong>" + priceLabel(c.balance || 0) + "</strong>" : "") + "</div>";
+        if (c.sameDevice) html += "<div class='warn-line'>📱 " + faNum(c.sameDevice) + " حساب دیگر روی همین گوشی</div>";
+        if (c.blocked) html += "<div style='color:#fca5a5;font-size:12px;font-weight:700;margin-top:4px;'>⛔ مسدود شده</div>";
+        html += "<div class='actions-row'>";
+        if (isMgr && !c.blocked) html += "<button type='button' class='outline adj-btn btn-sm'>افزایش / کاهش اعتبار</button>";
+        if (isMgr) html += "<button type='button' class='outline hist-btn btn-sm'>تراکنش‌ها</button>";
+        if (!c.blocked) html += "<button type='button' class='outline block-btn btn-sm' style='color:#fca5a5;border-color:rgba(239,68,68,0.5);'>⛔ بلاک</button>";
+        if (c.blocked && customersData.canUnblock) html += "<button type='button' class='outline unblock-btn btn-sm'>رفع بلاک</button>";
+        html += "</div><div class='hist-box'></div>";
+        div.innerHTML = html;
+        const q2 = function (sel) { return div.querySelector(sel); };
+        if (q2(".adj-btn")) q2(".adj-btn").addEventListener("click", function () {
+          const a = prompt("مبلغ به تومان (برای کم کردن، منفی بنویسید؛ مثلاً -50000):", "");
+          if (a === null) return;
+          const amount = Number(toEnDigits(a).replace(/[^\d-]/g, ""));
+          if (!amount) return showToast("مبلغ نامعتبر است.");
+          const reason = prompt("دلیل (مثلاً: هدیه، اصلاح اشتباه):", "");
+          if (!reason) return showToast("دلیل لازم است.");
+          const btn = this; withBusy(btn, async function () { try { await api("walletAdjust", { phone: c.phone, amount: amount, reason: reason }); showToast("موجودی به‌روز شد."); openHistory[c.phone] = false; await loadCustomers(false); } catch (e) { showToast(e.message); } });
+        });
+        if (q2(".hist-btn")) q2(".hist-btn").addEventListener("click", function () {
+          const box = q2(".hist-box");
+          if (box.innerHTML) { box.innerHTML = ""; return; }
+          const btn = this; withBusy(btn, async function () { try { const h = await api("walletHistory", { phone: c.phone }); box.innerHTML = "<div style='margin-top:8px;'>" + txRowsHtml(h.rows) + "</div>"; } catch (e) { showToast(e.message); } });
+        });
+        if (q2(".block-btn")) q2(".block-btn").addEventListener("click", function () { blockCustomer(c.phone, c.name, this); });
+        if (q2(".unblock-btn")) q2(".unblock-btn").addEventListener("click", function () {
+          if (!confirm("بلاک " + toFa(c.name) + " (و حساب‌های هم‌گوشی که با او بلاک شده‌اند) برداشته شود؟")) return;
+          const btn = this; withBusy(btn, async function () { try { const r = await api("unblockUser", { phone: c.phone }); showToast("بلاک " + faNum(r.accounts) + " حساب برداشته شد."); await loadCustomers(false); } catch (e) { showToast(e.message); } });
+        });
+        list.appendChild(div);
+      });
+    }
+    function blockCustomer(phone, name, btn) {
+      if (!confirm("«" + toFa(name || phone) + "» بلاک شود؟\n\nهمهٔ نوبت‌های در انتظار او رد می‌شوند، ساعت‌هایش آزاد می‌شود و حساب‌هایی که با همان گوشی ساخته شده‌اند هم بلاک می‌شوند." + (role() !== "manager" ? "\nرفع بلاک فقط با مدیر است." : ""))) return;
+      withBusy(btn, async function () {
+        try { const r = await api("blockUser", { phone: phone }); showToast("⛔ " + faNum(r.accounts) + " حساب بلاک شد، " + faNum(r.rejected) + " نوبت آزاد شد."); await refreshData(true); if (currentTab === "customers") loadCustomers(true); }
+        catch (e) { showToast(e.message); }
+      });
+    }
+
     function renderManagerApproved() {
       const list = $("managerApprovedList"); list.innerHTML = "";
       const items = staffBookings.filter(function (b) { return b.status === "approved" && matchesDateFilter(b.date, approvedDateFilter) && (approvedBarberFilter === "all" || String(b.barberId) === String(approvedBarberFilter)); })
@@ -1085,17 +1301,24 @@
 
     async function openImageZoom(src) { if (!src) return showToast("تصویر فیش در دسترس نیست."); try { showToast("⏳ در حال بارگذاری تصویر..."); $("zoomedReceiptImg").src = await loadImage(src); $("imageModal").classList.remove("hidden"); } catch (e) { showToast(e.message || "تصویر بارگذاری نشد."); } }
     $("closeImageModalBtn").addEventListener("click", function () { $("imageModal").classList.add("hidden"); });
-    function openRejectModal(id) { rejectingBookingId = id; selectedRejectPreset = ""; $("customRejectReasonInput").value = ""; showError("rejectModalError", ""); document.querySelectorAll("#rejectPresets .reason-chip").forEach(function (c) { c.classList.remove("selected"); }); $("rejectReasonModal").classList.remove("hidden"); }
+    function openRejectModal(id) {
+      const b = staffBookings.find(function (x) { return x.id === id; }) || {};
+      const rest = (b.price || 0) - (b.walletUsed || 0);
+      $("rejectWalletNote").innerText = (b.walletUsed ? "سهم کیف پول (" + priceLabel(b.walletUsed) + ") در هر حالت به مشتری برمی‌گردد. " : "") + (rest > 0 ? "اگر فیش درست بوده ولی نوبت ممکن نیست، دکمهٔ سبز را بزنید تا " + priceLabel(rest) + " به کیف پول مشتری برود." : "");
+      $("confirmRejectCreditBtn").classList.toggle("hidden", !(rest > 0));
+      rejectingBookingId = id; selectedRejectPreset = ""; $("customRejectReasonInput").value = ""; showError("rejectModalError", ""); document.querySelectorAll("#rejectPresets .reason-chip").forEach(function (c) { c.classList.remove("selected"); }); $("rejectReasonModal").classList.remove("hidden"); }
     document.querySelectorAll("#rejectPresets .reason-chip").forEach(function (b) { b.addEventListener("click", function () { document.querySelectorAll("#rejectPresets .reason-chip").forEach(function (c) { c.classList.remove("selected"); }); b.classList.add("selected"); selectedRejectPreset = b.dataset.reason; }); });
     $("cancelRejectBtn").addEventListener("click", function () { $("rejectReasonModal").classList.add("hidden"); rejectingBookingId = null; });
-    $("confirmRejectBtn").addEventListener("click", function () {
-      const btn = this, reason = $("customRejectReasonInput").value.trim() || selectedRejectPreset;
+    function doReject(btn, credit) {
+      const reason = $("customRejectReasonInput").value.trim() || selectedRejectPreset;
       if (!reason) return showError("rejectModalError", "یک دلیل انتخاب یا وارد کنید.");
       withBusy(btn, async function () {
-        try { await setStatus(rejectingBookingId, "rejected", reason); $("rejectReasonModal").classList.add("hidden"); rejectingBookingId = null; showToast("فیش رد شد."); }
+        try { await setStatus(rejectingBookingId, "rejected", reason, credit); $("rejectReasonModal").classList.add("hidden"); rejectingBookingId = null; showToast(credit ? "رد شد و پول به کیف پول مشتری رفت." : "رد شد."); }
         catch (e) { showError("rejectModalError", e.message); }
       });
-    });
+    }
+    $("confirmRejectBtn").addEventListener("click", function () { doReject(this, false); });
+    $("confirmRejectCreditBtn").addEventListener("click", function () { doReject(this, true); });
 
     function bindFilterBar(barId, setter, render) {
       document.querySelectorAll("#" + barId + " .filter-pill").forEach(function (p) {
@@ -1105,6 +1328,8 @@
     bindFilterBar("approvedFilterBar", function (f) { approvedDateFilter = f; }, renderManagerApproved);
     bindFilterBar("rejectedFilterBar", function (f) { rejectedDateFilter = f; }, renderManagerRejected);
     bindFilterBar("barbersStatsFilterBar", function (f) { barbersStatsFilter = f; }, renderManagerBarbers);
+    bindFilterBar("customersFilterBar", function (f) { customersFilter = f; }, renderCustomers);
+    $("customersSearchInput").addEventListener("input", function (e) { customersQuery = e.target.value || ""; renderCustomers(); });
     $("approvedBarberFilterSelect").addEventListener("change", function (e) { approvedBarberFilter = e.target.value || "all"; renderManagerApproved(); });
 
     // ساعت‌های باز و بسته
@@ -1185,9 +1410,9 @@
       $("profileEmailInput").value = me.email || ""; $("profileEmailConfirmInput").value = "";
       const box = $("profileAvatarBox"); box.innerHTML = "👤";
       if (me.avatarUrl) { loadImage(me.avatarUrl).then(function (u) { const img = document.createElement("img"); img.src = u; img.alt = "پروفایل"; box.innerHTML = ""; box.appendChild(img); }).catch(function () {}); }
-      const isMgr = role() === "manager";
-      $("managerSalonSettingsCard").classList.toggle("hidden", !isMgr);
-      if (isMgr) {
+    }
+    async function renderSalonSettings() {
+      if (role() === "manager") {
         try {
           mgrSettings = await api("managerSettings");
           $("settingCardNumber").value = mgrSettings.cardNumber; $("settingCardHolder").value = mgrSettings.cardHolder;
@@ -1214,7 +1439,7 @@
       withBusy(btn, async function () {
         try {
           await api("saveSettings", { cardNumber: toEnDigits($("settingCardNumber").value), cardHolder: $("settingCardHolder").value, slots: slots, secretaryPhone: onlyDigits($("settingSecretaryPhone").value), newPin: toEnDigits($("settingManager2FA").value).trim() });
-          await loadPublic(); renderProfile(); showToast("تنظیمات ذخیره شد");
+          await loadPublic(); renderSalonSettings(); showToast("تنظیمات ذخیره شد");
         } catch (e) { showToast(e.message); }
       });
     });
